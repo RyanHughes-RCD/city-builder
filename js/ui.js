@@ -2,7 +2,6 @@ import { el, fmt, fmtTime, costText } from './util.js';
 import { BY_ID, LOOKS, BASES, statsOf, isHome, townHall, builtCount, decorUnlocked } from './state.js';
 import { TIERS, DECOR, DEBRIS, ROADS, ROAD_ORDER, TUBES, levelNeed, happyMult, crewsFor, PLOT } from './config.js';
 import { WEATHER } from './weather.js';
-import { DECO_IMG } from './decor.js';
 import { playGame } from './minigames.js';
 import { WEATHER_LUCK } from './game.js';
 
@@ -191,15 +190,7 @@ export class UI {
   }
 
   // ---------- Decor ----------
-  decorThumb(id) {
-    if (!this.decorThumbs[id]) {
-      const im = DECO_IMG[id].img;
-      const c = document.createElement('canvas'); c.width = 40; c.height = 44;
-      c.getContext('2d').drawImage(im, 0, -12);
-      this.decorThumbs[id] = c.toDataURL();
-    }
-    return this.decorThumbs[id];
-  }
+  decorThumb(id) { return 'assets/decor/' + id + '.png'; }
   openDecor() {
     const g = this.g;
     this.openSheet('Decorate', (body) => {

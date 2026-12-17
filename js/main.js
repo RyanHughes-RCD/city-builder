@@ -11,7 +11,7 @@ import { fmt } from './util.js';
 async function boot() {
   const bar = document.querySelector('#loading i');
   await loadAll((p) => { bar.style.width = (p * 100).toFixed(0) + '%'; });
-  buildDecor();
+  await buildDecor();
   const g = new Game();
   const cv = document.getElementById('world');
   const r = new Renderer(cv, g);

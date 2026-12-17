@@ -2,7 +2,7 @@
 import { iso } from './render.js';
 import { BY_ID } from './state.js';
 import { IMG } from './sprites.js';
-import { DECO_IMG, DEBRIS_IMG } from './decor.js';
+import { DECO_IMG, DEBRIS_IMG, placeSprite } from './decor.js';
 
 const alphaCache = new Map();
 function alphaAt(canvas, x, y) {
@@ -120,8 +120,8 @@ export function setupInput(cv, g, r, ui) {
       let canvas, x, y;
       let sc = 1;
       if (o.kind === 'b') { [x, y, , sc] = r.spritePos(o); canvas = IMG[o.type].img; }
-      else if (o.kind === 'd') { const im = DECO_IMG[o.type]; const [cx, cy] = iso(o.x + 0.5, o.y + 0.5); x = cx - im.ax; y = cy - im.ay; canvas = im.img; }
-      else { const im = DEBRIS_IMG[o.type]; const [cx, cy] = iso(o.x + o.w / 2, o.y + o.h / 2); x = cx - im.ax; y = cy - im.ay; canvas = im.img; }
+      else if (o.kind === 'd') { const im = DECO_IMG[o.type]; const [cx, cy] = iso(o.x + 0.5, o.y + 0.5); [x, y] = placeSprite(im, cx, cy); sc = im.sc; canvas = im.img; }
+      else { const im = DEBRIS_IMG[o.type]; const [cx, cy] = iso(o.x + o.w / 2, o.y + o.h / 2); [x, y] = placeSprite(im, cx, cy); sc = im.sc; canvas = im.img; }
       // a little slack for small fingers
       for (const [dx, dy] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (alphaAt(canvas, (wx - x + dx) / sc, (wy - y + dy) / sc) > 60) return o;
     }

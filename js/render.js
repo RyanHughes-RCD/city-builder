@@ -1,7 +1,7 @@
 import { TW, TH, MAP, PLOT, DECOR, DEBRIS, ROADS } from './config.js';
 import { BY_ID, statsOf, isHome, isOwned } from './state.js';
 import { IMG, RESIDENTS } from './sprites.js';
-import { DECO_IMG, DEBRIS_IMG } from './decor.js';
+import { DECO_IMG, DEBRIS_IMG, placeSprite } from './decor.js';
 import { hash2, fmtTime, mulberry32 } from './util.js';
 import { daylight } from './weather.js';
 
@@ -316,21 +316,21 @@ export class Renderer {
     } else if (o.kind === 'd') {
       const im = DECO_IMG[o.type];
       const [cx, cy] = iso(o.x + 0.5, o.y + 0.5);
-      const x = Math.round(cx - im.ax), y = Math.round(cy - im.ay);
-      ctx.drawImage(im.img, x, y);
+      const [x, y, w, h] = placeSprite(im, cx, cy);
+      ctx.drawImage(im.img, x, y, w, h);
       if (night > 0.01) {
-        ctx.globalAlpha = night; ctx.drawImage(im.lit && night > 0.4 ? im.lit : im.dark, x, y); ctx.globalAlpha = 1;
-        if (im.lit && night > 0.3) { const L = im.lights[0]; lamps.push([x + L[0], y + L[1], 22, 1]); }
+        ctx.globalAlpha = night; ctx.drawImage(im.lit && night > 0.4 ? im.lit : im.dark, x, y, w, h); ctx.globalAlpha = 1;
+        if (im.lit && night > 0.3) { const L = im.lights[0]; lamps.push([x + L[0] * im.sc, y + L[1] * im.sc, 22, 1]); }
       }
     } else if (o.kind === 'x') {
       const im = DEBRIS_IMG[o.type];
       const [cx, cy] = iso(o.x + o.w / 2, o.y + o.h / 2);
-      const x = Math.round(cx - im.ax), y = Math.round(cy - im.ay);
+      const [x, y, w, h] = placeSprite(im, cx, cy);
       if (o.st === 'clearing') {
         const p = Math.max(0, Math.min(1, (t - o.start) / (o.end - o.start)));
         ctx.globalAlpha = 1 - p * 0.7;
       }
-      ctx.drawImage(night > 0.5 ? im.dark : im.img, x, y);
+      ctx.drawImage(night > 0.5 ? im.dark : im.img, x, y, w, h);
       ctx.globalAlpha = 1;
     }
   }
@@ -366,7 +366,8 @@ export class Renderer {
     } else if (gh.kind === 'd') {
       const im = DECO_IMG[gh.type];
       const [cx, cy] = iso(gh.x + 0.5, gh.y + 0.5);
-      ctx.drawImage(im.img, Math.round(cx - im.ax), Math.round(cy - im.ay));
+      const [x, y, w, h] = placeSprite(im, cx, cy);
+      ctx.drawImage(im.img, x, y, w, h);
     }
     ctx.globalAlpha = 1;
   }
