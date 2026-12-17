@@ -1,6 +1,6 @@
 import { el, fmt, fmtTime, costText } from './util.js';
 import { BY_ID, LOOKS, BASES, statsOf, isHome, townHall, builtCount, decorUnlocked } from './state.js';
-import { TIERS, DECOR, DEBRIS, ROADS, ROAD_ORDER, TUBES, levelNeed, happyMult, crewsFor, PLOT } from './config.js';
+import { TIERS, DECOR, DEBRIS, ROADS, ROAD_ORDER, BRIDGE, TUBES, levelNeed, happyMult, crewsFor, PLOT } from './config.js';
 import { WEATHER } from './weather.js';
 import { playGame } from './minigames.js';
 import { WEATHER_LUCK } from './game.js';
@@ -275,7 +275,7 @@ export class UI {
         el('b', {}, ROADS[k].name), el('small', {}, ok ? costText(ROADS[k].cost, 1) + (ROADS[k].bonus ? ` · +${ROADS[k].bonus * 100}%` : '') : 'Lv ' + ROADS[k].level));
     });
     mb.append(
-      el('div', { class: 'mb-info' }, el('b', {}, this.erase ? 'Erasing roads (free)' : 'Drag to lay ' + ROADS[this.roadType].name.toLowerCase()), el('small', {}, 'Two fingers to move the map · green = connected to the Town Hall')),
+      el('div', { class: 'mb-info' }, el('b', {}, this.erase ? 'Erasing roads (free)' : 'Drag to lay ' + ROADS[this.roadType].name.toLowerCase()), el('small', {}, 'Two fingers to move the map · green = connected · over the river it builds a bridge (' + costText(BRIDGE.cost, 1) + ')')),
       el('div', { class: 'roadtypes' }, types, el('button', { class: 'rt' + (this.erase ? ' on' : ''), onclick: () => { this.erase = !this.erase; this.showRoadBar(); } }, el('b', {}, '🧽'), el('small', {}, 'Erase'))),
       el('div', { class: 'mb-btns' }, el('button', { class: 'btn yes', onclick: () => this.exitRoadMode() }, 'Done')),
     );

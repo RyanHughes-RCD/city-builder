@@ -1,6 +1,7 @@
 // The game controller: owns the state and every player action.
-import { MAP, PLOT, DAY, HOUR, STATS, DECOR, DEBRIS, ROADS, ROAD_ORDER, TUBES, PITY_MAX, PLAY_BANK, plotCost, plotLevel, crewsFor, levelNeed, tierFor } from './config.js';
+import { MAP, PLOT, DAY, HOUR, STATS, DECOR, DEBRIS, ROADS, ROAD_ORDER, BRIDGE, TUBES, PITY_MAX, PLAY_BANK, plotCost, plotLevel, crewsFor, levelNeed, tierFor } from './config.js';
 import { ROSTER } from './roster.js';
+import { isRiver, isSea } from './terrain.js';
 import { BY_ID, LOOKS, BASES, statsOf, isUnique, newGame, addObject, areaFree, isOwned, objectAt, save, load, townHall, builtCount, decorUnlocked, plotOf } from './state.js';
 import { derive, rates, tick, collectTill, activeBuilds } from './sim.js';
 import { weatherAt, forecastDay } from './weather.js';
@@ -229,9 +230,11 @@ export class Game {
   roadAvailable(type) { return this.s.level >= ROADS[type].level; }
   paintRoad(x, y, type) {
     const s = this.s, k = x + ',' + y;
-    if (!isOwned(s, x, y) || objectAt(s, x, y)) return false;
+    if (!isOwned(s, x, y) || objectAt(s, x, y) || isSea(s, x, y)) return false;
     if (s.roads[k] === type) return false;
-    const cost = ROADS[type].cost;
+    const bridge = isRiver(s, x, y);
+    if (bridge && s.roads[k]) return false; // a bridge stays a bridge
+    const cost = bridge ? BRIDGE.cost : ROADS[type].cost;
     if (!this.canAfford(cost, 1)) return 'poor';
     this.pay(cost, 1);
     s.roads[k] = type;
@@ -262,6 +265,9 @@ export class Game {
     for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
       const k = px + ',' + py;
       if (s.plots.includes(k)) continue;
+      let land = 0;
+      for (let y = py * PLOT; y < (py + 1) * PLOT; y++) for (let x = px * PLOT; x < (px + 1) * PLOT; x++) if (!isSea(s, x, y)) land++;
+      if (land < 16) continue; // mostly sea
       const adj = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => s.plots.includes((px + dx) + ',' + (py + dy)));
       if (adj) out.push({ px, py, k });
     }

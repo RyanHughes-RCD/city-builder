@@ -4,6 +4,7 @@ import { IMG, RESIDENTS } from './sprites.js';
 import { DECO_IMG, DEBRIS_IMG, placeSprite } from './decor.js';
 import { hash2, fmtTime, mulberry32 } from './util.js';
 import { daylight } from './weather.js';
+import { terrainAt, isRiver, RIVER, SEA, SAND, PAD } from './terrain.js';
 
 export const OX = MAP * TW / 2 + 40, OY = 120;
 export const WORLD_W = MAP * TW + 80, WORLD_H = MAP * TH + 220;
@@ -51,9 +52,19 @@ export class Renderer {
     const s = this.g.s;
     const c = this.ground.getContext('2d');
     c.clearRect(0, 0, WORLD_W, WORLD_H);
+    // sea past the edge of the map
+    this.water = [];
+    for (let y = -PAD; y < MAP + PAD; y++) for (let x = -PAD; x < MAP + PAD; x++) {
+      if (x >= 0 && y >= 0 && x < MAP && y < MAP) continue;
+      if (terrainAt(s, x, y) === SEA) { this.seaTile(c, x, y); this.water.push([x, y]); }
+    }
     for (let y = 0; y < MAP; y++) for (let x = 0; x < MAP; x++) {
       const owned = isOwned(s, x, y);
       const h = hash2(x, y, 3);
+      const ter = terrainAt(s, x, y);
+      if (ter === SEA) { this.seaTile(c, x, y, owned); this.water.push([x, y]); continue; }
+      if (ter === RIVER) { this.riverTile(c, x, y, owned); this.water.push([x, y]); continue; }
+      if (ter === SAND) { this.sandTile(c, x, y, owned); continue; }
       let col;
       if (owned) col = h < 0.33 ? '#7cb45a' : h < 0.66 ? '#76ae55' : '#82b960';
       else col = h < 0.5 ? '#5f8f4a' : '#5a8946';
@@ -79,7 +90,7 @@ export class Renderer {
     // plot borders on owned land edge
     c.fillStyle = 'rgba(255,250,220,0.35)';
     for (let y = 0; y < MAP; y++) for (let x = 0; x < MAP; x++) {
-      if (!isOwned(s, x, y)) continue;
+      if (!isOwned(s, x, y) || terrainAt(s, x, y) === SEA) continue;
       if (!isOwned(s, x - 1, y)) this.edge(c, x, y, 'L');
       if (!isOwned(s, x + 1, y)) this.edge(c, x, y, 'R');
       if (!isOwned(s, x, y - 1)) this.edge(c, x, y, 'T');
@@ -88,6 +99,85 @@ export class Renderer {
     // roads
     for (const k in s.roads) { const [x, y] = k.split(',').map(Number); this.road(c, x, y, s.roads[k]); }
     this.groundDirty = false;
+  }
+
+  seaTile(c, x, y, owned = false) {
+    const s = this.g.s, h = hash2(x, y, 5);
+    this.tile(c, x, y, h < 0.5 ? '#4f9fd3' : '#4a99cd');
+    const [cx, cy] = iso(x + 0.5, y + 0.5);
+    if (h > 0.75) { c.fillStyle = '#7cc0e6'; c.fillRect(cx - 4 + Math.round(h * 6), cy, 4, 1); }
+    // foam where the waves meet the beach
+    const foam = '#e8f6ff';
+    if (terrainAt(s, x - 1, y) === SAND) this.edge(c, x, y, 'L', foam);
+    if (terrainAt(s, x, y - 1) === SAND) this.edge(c, x, y, 'T', foam);
+  }
+  sandTile(c, x, y, owned) {
+    const h = hash2(x, y, 6);
+    this.tile(c, x, y, owned ? (h < 0.5 ? '#e8d6a0' : '#e4d098') : (h < 0.5 ? '#c9b77f' : '#c4b27a'));
+    const [cx, cy] = iso(x + 0.5, y + 0.5);
+    if (h > 0.8) { c.fillStyle = '#f6ead0'; c.fillRect(cx + 3, cy - 1, 1, 1); c.fillRect(cx - 5, cy + 2, 1, 1); }
+    if (h < 0.06) { c.fillStyle = '#f0a8a0'; c.fillRect(cx, cy, 2, 1); } // a little shell
+  }
+  riverTile(c, x, y, owned) {
+    const s = this.g.s, h = hash2(x, y, 8);
+    this.tile(c, x, y, h < 0.5 ? '#5aaedc' : '#56a9d8');
+    const [cx, cy] = iso(x + 0.5, y + 0.5);
+    c.fillStyle = '#8ccbeb';
+    if (h > 0.4) c.fillRect(cx - 5 + Math.round(h * 4), cy - 1, 3, 1);
+    if (h > 0.7) c.fillRect(cx + 2, cy + 2, 2, 1);
+    // muddy banks where the river meets land
+    const bank = owned ? '#8a6a44' : '#6e5638';
+    const land = (dx, dy) => { const t = terrainAt(s, x + dx, y + dy); return t !== RIVER && t !== SEA; };
+    if (land(-1, 0)) this.edge(c, x, y, 'L', bank); if (land(1, 0)) this.edge(c, x, y, 'R', bank);
+    if (land(0, -1)) this.edge(c, x, y, 'T', bank); if (land(0, 1)) this.edge(c, x, y, 'B', bank);
+  }
+  plotEdges(c, x, y) {
+    const s = this.g.s;
+    c.fillStyle = 'rgba(255,250,220,0.35)';
+    if (!isOwned(s, x - 1, y)) this.edge(c, x, y, 'L'); if (!isOwned(s, x + 1, y)) this.edge(c, x, y, 'R');
+    if (!isOwned(s, x, y - 1)) this.edge(c, x, y, 'T'); if (!isOwned(s, x, y + 1)) this.edge(c, x, y, 'B');
+  }
+
+  // A small wooden footbridge. It spans across the river's flow.
+  bridge(c, x, y) {
+    const s = this.g.s;
+    const rx = isRiver(s, x - 1, y) || isRiver(s, x + 1, y), ry = isRiver(s, x, y - 1) || isRiver(s, x, y + 1);
+    // river running along y means the bridge spans along x; at a bend, follow the road
+    const spanX = ry && !rx ? true : rx && !ry ? false : !!(s.roads[(x - 1) + ',' + y] || s.roads[(x + 1) + ',' + y]);
+    const [tx, ty] = iso(x, y);
+    const lift = 3;
+    // posts in the water
+    c.fillStyle = '#5a3a20';
+    const [lx, ly] = iso(x, y + 1), [px, pyy] = iso(x + 1, y), [bx, by] = iso(x + 1, y + 1);
+    c.fillRect(lx + 2, ly - 1, 2, lift + 2); c.fillRect(px - 4, pyy - 1, 2, lift + 2); c.fillRect(bx - 1, by - 3, 2, lift + 2);
+    // deck
+    for (let i = 0; i < TH; i++) {
+      const w = i < TH / 2 ? (i + 1) * 2 : (TH - i) * 2;
+      c.fillStyle = '#8a5a30'; c.fillRect(tx - w, ty + i - lift + 1, w * 2, 1);
+    }
+    for (let i = 0; i < TH; i++) {
+      const w = i < TH / 2 ? (i + 1) * 2 : (TH - i) * 2;
+      c.fillStyle = '#c08a52'; c.fillRect(tx - w, ty + i - lift, w * 2, 1);
+    }
+    // plank seams across the span
+    c.fillStyle = '#9a6a3a';
+    for (let k = 1; k < 4; k++) {
+      const f = k / 4;
+      const [ax, ay] = spanX ? iso(x + f, y) : iso(x, y + f), [ex, ey] = spanX ? iso(x + f, y + 1) : iso(x + 1, y + f);
+      const n = Math.max(Math.abs(ex - ax), 1);
+      for (let j = 0; j <= n; j += 1) c.fillRect(Math.round(ax + (ex - ax) * j / n), Math.round(ay + (ey - ay) * j / n) - lift, 1, 1);
+    }
+    // rails along both sides of the span
+    const rail = (x0, y0, x1, y1) => {
+      const [ax, ay] = iso(x0, y0), [ex, ey] = iso(x1, y1);
+      c.fillStyle = '#6a4224';
+      c.fillRect(Math.round(ax), Math.round(ay) - lift - 5, 1, 5); c.fillRect(Math.round(ex) - 1, Math.round(ey) - lift - 5, 1, 5);
+      const n = Math.abs(ex - ax);
+      c.fillStyle = '#7a4c28';
+      for (let j = 0; j <= n; j++) c.fillRect(Math.round(ax + (ex - ax) * j / n), Math.round(ay + (ey - ay) * j / n) - lift - 5, 1, 1);
+    };
+    if (spanX) { rail(x, y, x + 1, y); rail(x, y + 1, x + 1, y + 1); }
+    else { rail(x, y, x, y + 1); rail(x + 1, y, x + 1, y + 1); }
   }
 
   tile(c, x, y, col) {
@@ -113,6 +203,7 @@ export class Renderer {
 
   road(c, x, y, type) {
     const s = this.g.s;
+    if (isRiver(s, x, y)) { this.bridge(c, x, y); return; }
     const nb = (dx, dy) => !!s.roads[(x + dx) + ',' + (y + dy)];
     const h = hash2(x, y, 7);
     const [cx, cy] = iso(x + 0.5, y + 0.5);
@@ -176,13 +267,15 @@ export class Renderer {
     // world transform
     const ox = this.W / 2 - this.cam.x * z, oy = this.H / 2 - this.cam.y * z;
     ctx.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);
+    ctx.fillStyle = '#4c9ccf'; ctx.fillRect(-2000, WORLD_H - 60, WORLD_W + 4000, 3000); // open sea below the map
     ctx.drawImage(this.ground, 0, 0);
+    this.drawWaterSparkle(ctx, t);
     // ground tints: snow cover, night
     const w = g.weather;
     if (g.snowCover > 0.01) { ctx.globalAlpha = 0.55 * g.snowCover; ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = '#c8d4e8'; ctx.fillRect(0, 0, WORLD_W, WORLD_H); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     if (night > 0.01) {
       ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = night;
-      ctx.fillStyle = 'rgb(77,87,148)'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.fillStyle = 'rgb(77,87,148)'; ctx.fillRect(-2000, -2000, WORLD_W + 4000, WORLD_H + 4000);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
     if (g.view === 'happy') this.drawHappyView(ctx);
@@ -221,6 +314,20 @@ export class Renderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawWeather(ctx, t, dt, w, night);
     this.drawBubbles(ctx, t);
+  }
+
+  // little glints that drift over the water
+  drawWaterSparkle(ctx, t) {
+    if (!this.water) return;
+    const k = Math.floor(t / 700);
+    ctx.fillStyle = 'rgba(235,248,255,0.85)';
+    for (const [x, y] of this.water) {
+      const h = hash2(x * 3 + k, y * 5 - k, 11);
+      if (h > 0.12) continue;
+      const [cx, cy] = iso(x + 0.5, y + 0.5);
+      const ph = ((t / 700) % 1);
+      ctx.fillRect(Math.round(cx - 6 + h * 80), Math.round(cy - 2 + h * 30), ph < 0.5 ? 2 : 3, 1);
+    }
   }
 
   drawHappyView(ctx) {
@@ -498,7 +605,7 @@ export class Renderer {
         ctx.fillStyle = 'rgba(43,29,26,0.85)'; roundRect(ctx, sx - w / 2, by - 9, w, 18, 6); ctx.fill();
         ctx.fillStyle = '#5a4a3a'; ctx.fillRect(sx - w / 2 + 4, by + 4, w - 8, 3);
         ctx.fillStyle = '#ffd34e'; ctx.fillRect(sx - w / 2 + 4, by + 4, (w - 8) * Math.max(0, Math.min(1, prog)), 3);
-        ctx.fillStyle = '#fff6e0'; ctx.font = '600 9px system-ui, sans-serif'; ctx.fillText(label, sx + 5, by - 2);
+        ctx.fillStyle = '#fff6e0'; ctx.font = "600 10px 'DotGothic16', system-ui, sans-serif"; ctx.fillText(label, sx + 5, by - 2);
         ctx.font = '9px system-ui'; ctx.fillText(icon, sx - w / 2 + 8, by - 2);
       } else {
         ctx.fillStyle = 'rgba(255,248,230,0.95)'; ctx.strokeStyle = '#2b1d1a'; ctx.lineWidth = 1.5;

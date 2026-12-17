@@ -38,6 +38,8 @@ export const ROADS = {
   street: { name: 'Street', level: 10, cost: { c: 40, s: 2 }, bonus: 0.1 },
   avenue: { name: 'Avenue', level: 15, cost: { c: 150, m: 1 }, bonus: 0.2 },
 };
+// A road tile laid over the river becomes a small wooden bridge and costs this instead.
+export const BRIDGE = { name: 'Bridge', cost: { c: 40, l: 5 } };
 export const ROAD_ORDER = ['footpath', 'lane', 'street', 'avenue'];
 
 // Stats per functional building (twins share their base's stats).
@@ -156,7 +158,6 @@ export const DECOR = {
 
 // Giant debris on new land. keep = can be left as a happy feature.
 export const DEBRIS = {
-  pinecone: { name: 'Giant pinecone', size: [2, 2], time: 6 * HOUR, cost: 150, tube: 0.1 },
   leaf: { name: 'Fallen leaf', size: [2, 2], time: 1 * HOUR, cost: 40, tube: 0.02 },
   button: { name: 'Dropped button', size: [1, 1], time: 30 * MIN, cost: 20, tube: 0.04 },
   acorn: { name: 'Acorn', size: [1, 1], time: 20 * MIN, cost: 15, tube: 0.02 },

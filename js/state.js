@@ -1,6 +1,7 @@
 import { ROSTER } from './roster.js';
 import { STATS, DECOR, DEBRIS, MAP, PLOT, START_PLOTS, START, TIER_COST, TIER_MAT, TIER_TIME } from './config.js';
 import { mulberry32 } from './util.js';
+import { isWater } from './terrain.js';
 
 export const SAVE_KEY = 'cozy-city-save-v1';
 
@@ -55,7 +56,7 @@ export function newGame(now = Date.now()) {
   };
   // Scatter a little giant debris on the starting land (never in the very middle).
   const rng = mulberry32(s.seed);
-  const kinds = ['leaf', 'acorn', 'button', 'pebble', 'leaf', 'acorn', 'twig', 'puddle', 'pinecone'];
+  const kinds = ['leaf', 'acorn', 'button', 'pebble', 'leaf', 'acorn', 'twig', 'puddle', 'pebble'];
   let tries = 0;
   for (const k of kinds) {
     while (tries++ < 400) {
@@ -92,6 +93,7 @@ export function objectAt(s, x, y) {
 export function areaFree(s, x, y, w, h, ignore = null) {
   for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
     if (!isOwned(s, i, j)) return false;
+    if (isWater(s, i, j)) return false;
     if (s.roads[i + ',' + j]) return false;
     const o = objectAt(s, i, j);
     if (o && o !== ignore) return false;
@@ -109,6 +111,8 @@ export function load() {
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (!s || s.v !== 1) return null;
+    // drop debris types that no longer exist, and any that sits in water
+    s.objects = s.objects.filter((o) => o.kind !== 'x' || (DEBRIS[o.type] && !isWater(s, o.x, o.y)));
     return s;
   } catch (e) { return null; }
 }

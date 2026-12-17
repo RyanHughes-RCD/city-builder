@@ -11,6 +11,7 @@ import { fmt } from './util.js';
 async function boot() {
   const bar = document.querySelector('#loading i');
   await loadAll((p) => { bar.style.width = (p * 100).toFixed(0) + '%'; });
+  try { await document.fonts.load("600 12px 'DotGothic16'"); } catch (e) { /* fall back to system font */ }
   await buildDecor();
   const g = new Game();
   const cv = document.getElementById('world');
@@ -65,7 +66,7 @@ function drawLand(r, g) {
     ctx.fillStyle = ok ? 'rgba(255,248,230,0.95)' : 'rgba(200,190,170,0.85)';
     ctx.strokeStyle = '#2b1d1a'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(sx - 40, sy - 14, 80, 28, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#2b1d1a'; ctx.font = '600 12px system-ui';
+    ctx.fillStyle = '#2b1d1a'; ctx.font = "600 12px 'DotGothic16', system-ui";
     ctx.fillText(ok ? 'Buy · ' + fmt(p.coins) : 'Level ' + p.level, sx, sy + 1);
   }
 }
