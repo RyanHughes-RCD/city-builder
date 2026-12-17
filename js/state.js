@@ -1,5 +1,5 @@
 import { ROSTER } from './roster.js';
-import { STATS, DECOR, DEBRIS, MAP, PLOT, START_PLOTS, START } from './config.js';
+import { STATS, DECOR, DEBRIS, MAP, PLOT, START_PLOTS, START, TIER_COST, TIER_MAT, TIER_TIME } from './config.js';
 import { mulberry32 } from './util.js';
 
 export const SAVE_KEY = 'cozy-city-save-v1';
@@ -10,6 +10,17 @@ for (const b of ROSTER) BY_ID[b.id] = b;
 export const LOOKS = {}; // base id -> [ids]
 for (const b of ROSTER) (LOOKS[b.base] ||= []).push(b.id);
 export const BASES = ROSTER.filter((b) => b.base === b.id);
+
+// Apply the tier pacing multipliers once.
+for (const b of BASES) {
+  const st = STATS[b.id];
+  if (!st || st._scaled || b.id === 'town-hall') continue;
+  st._scaled = true;
+  const r5 = (v) => (v >= 100 ? Math.round(v / 10) * 10 : Math.round(v / 5) * 5);
+  if (st.cost.c) st.cost.c = r5(st.cost.c * TIER_COST[b.tier]);
+  for (const k of ['l', 's', 'm']) if (st.cost[k]) st.cost[k] = r5(st.cost[k] * TIER_MAT[b.tier]);
+  st.time = Math.round(st.time * TIER_TIME[b.tier]);
+}
 
 export const statsOf = (id) => STATS[BY_ID[id] ? BY_ID[id].base : id] || {};
 export const isHome = (id) => /Home/.test(BY_ID[id]?.type || '');

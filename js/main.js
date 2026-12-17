@@ -66,7 +66,7 @@ function drawLand(r, g) {
     ctx.strokeStyle = '#2b1d1a'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(sx - 40, sy - 14, 80, 28, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#2b1d1a'; ctx.font = '600 12px system-ui';
-    ctx.fillText(ok ? '🪧 ' + fmt(p.coins) : '🔒 Lv ' + p.level, sx, sy + 1);
+    ctx.fillText(ok ? 'Buy · ' + fmt(p.coins) : 'Level ' + p.level, sx, sy + 1);
   }
 }
 

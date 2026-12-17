@@ -66,7 +66,17 @@ function findWindows(c) {
     }
     let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
     for (const q of comp) { const qx = q % W, qy = (q / W) | 0; x0 = Math.min(x0, qx); x1 = Math.max(x1, qx); y0 = Math.min(y0, qy); y1 = Math.max(y1, qy); }
-    if (comp.length <= 14 && x1 - x0 <= 5 && y1 - y0 <= 6) for (const q of comp) out.push([q % W, (q / W) | 0]);
+    // windows are small, roughly upright, and fully framed by the wall around them
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    let enclosed = true;
+    for (const q of comp) {
+      const qx = q % W, qy = (q / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = qx + dx, ny = qy + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || p[(ny * W + nx) * 4 + 3] < 200) enclosed = false;
+      }
+    }
+    if (comp.length >= 2 && comp.length <= 16 && w <= 4 && h <= 6 && h >= w - 1 && enclosed) for (const q of comp) out.push([q % W, (q / W) | 0]);
   }
   return out;
 }

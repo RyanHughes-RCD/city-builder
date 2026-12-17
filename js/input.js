@@ -118,11 +118,12 @@ export function setupInput(cv, g, r, ui) {
     const objs = [...g.s.objects].sort((a, b) => (b.x + b.w + b.y + b.h) - (a.x + a.w + a.y + a.h));
     for (const o of objs) {
       let canvas, x, y;
-      if (o.kind === 'b') { [x, y] = r.spritePos(o); canvas = IMG[o.type].img; }
+      let sc = 1;
+      if (o.kind === 'b') { [x, y, , sc] = r.spritePos(o); canvas = IMG[o.type].img; }
       else if (o.kind === 'd') { const im = DECO_IMG[o.type]; const [cx, cy] = iso(o.x + 0.5, o.y + 0.5); x = cx - im.ax; y = cy - im.ay; canvas = im.img; }
       else { const im = DEBRIS_IMG[o.type]; const [cx, cy] = iso(o.x + o.w / 2, o.y + o.h / 2); x = cx - im.ax; y = cy - im.ay; canvas = im.img; }
       // a little slack for small fingers
-      for (const [dx, dy] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (alphaAt(canvas, wx - x + dx, wy - y + dy) > 60) return o;
+      for (const [dx, dy] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (alphaAt(canvas, (wx - x + dx) / sc, (wy - y + dy) / sc) > 60) return o;
     }
     const [tx, ty] = r.screenToTile(p[0], p[1]);
     return g.s.objects.find((o) => tx >= o.x && ty >= o.y && tx < o.x + o.w && ty < o.y + o.h) || null;

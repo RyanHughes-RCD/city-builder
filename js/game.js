@@ -87,20 +87,17 @@ export class Game {
       const p = s.plays[k];
       if (p.day !== dayKey(t)) { p.bank = Math.min(PLAY_BANK, p.bank + 1); p.day = dayKey(t); }
     }
-    // daily rolls
-    for (const o of s.objects) {
-      if (o.kind !== 'b' || o.st !== 'done') continue;
-      const st = statsOf(o.type);
-      if (st.d20) {
-        const roll = 1 + Math.floor(Math.random() * 20);
-        if (roll === 20) { s.tubes.push({ q: 'plain' }); events.push({ type: 'toast', text: `🎲 ${BY_ID[o.type].name} rolled a natural 20! A plain blueprint tube dropped.` }); }
-      }
-      if (st.weeklyTube && Math.random() < st.weeklyTube / 7) { s.tubes.push({ q: 'plain' }); events.push({ type: 'toast', text: `🏺 Something turned up at the ${BY_ID[o.type].name}: a plain blueprint tube.` }); }
-      if (st.dailyRoll) {
-        const r = Math.random();
-        if (r < 0.08) { s.tubes.push({ q: 'fine' }); events.push({ type: 'toast', text: '🎲 The Giant Dice Tower rolled high: a fine blueprint tube!' }); }
-        else { const c = Math.round((200 + r * 800) * s.level); s.res.c += c; events.push({ type: 'toast', text: `🎲 The Giant Dice Tower rolled ${c} coins.` }); }
-      }
+    // daily rolls: once per town, not per building
+    const done = s.objects.filter((o) => o.kind === 'b' && o.st === 'done');
+    const has = (k) => done.find((o) => statsOf(o.type)[k]);
+    const dice = has('d20');
+    if (dice && 1 + Math.floor(Math.random() * 20) === 20) { s.tubes.push({ q: 'plain' }); events.push({ type: 'toast', text: `🎲 The ${BY_ID[dice.type].name} rolled a natural 20! A plain blueprint tube dropped.` }); }
+    const antique = has('weeklyTube');
+    if (antique && Math.random() < statsOf(antique.type).weeklyTube / 7) { s.tubes.push({ q: 'plain' }); events.push({ type: 'toast', text: `🏺 Something turned up at the ${BY_ID[antique.type].name}: a plain blueprint tube.` }); }
+    if (has('dailyRoll')) {
+      const r = Math.random();
+      if (r < 0.08) { s.tubes.push({ q: 'fine' }); events.push({ type: 'toast', text: '🎲 The Giant Dice Tower rolled high: a fine blueprint tube!' }); }
+      else { const c = Math.round((200 + r * 800) * s.level); s.res.c += c; events.push({ type: 'toast', text: `🎲 The Giant Dice Tower rolled ${c} coins.` }); }
     }
     for (const e of events) if (e.type === 'toast') this.emit(e);
     this.save();

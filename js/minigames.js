@@ -227,7 +227,7 @@ export const GAMES = {
         loop(dt) { t += dt; ang = Math.sin(t * 2.6) * 40; pend.style.transform = `rotate(${ang}deg)`; },
         press() {
           const a = Math.abs(ang);
-          if (a < 3) return Math.random() < 0.3 ? '🔔 A perfect chime! ' + giveTube(g, 'fine') + '.' : '🔔 A perfect chime! ' + giveTube(g, 'plain') + '.';
+          if (a < 3) return Math.random() < 0.3 ? '🔔 A perfect chime! You won ' + giveTube(g, 'fine') + '.' : '🔔 A perfect chime! You won ' + giveTube(g, 'plain') + '.';
           if (a < 12) return '🔔 A lovely chime: ' + giveCoins(g, 200 * g.s.level) + '.';
           return 'A clunky bong. ' + giveCoins(g, 60 * g.s.level) + '.';
         },

@@ -113,8 +113,9 @@ export class UI {
     else if (!s.objects.some((o) => o.kind === 'b' && isHome(o.type))) text = 'Build a cottage next to the road so residents can move in. Tap 🏠 Build.';
     else if (!s.objects.some((o) => o.kind === 'b' && BY_ID[o.type].type === 'Shop')) text = 'Residents need work. Build a Corner Grocer by the road.';
     else if (!s.objects.some((o) => o.kind === 'b' && statsOf(o.type).make)) text = 'Build a Lumber Mill (level 2) to keep timber coming in.';
+    else if (this.g.R && BASES.some((b) => b.source !== 'Blueprint' && this.g.buildingStatus(b.id).ok && ['l', 's', 'm'].some((k) => ((statsOf(b.id).cost || {})[k] || 0) > this.g.R.storage)) && !builtCount(s, 'storehouse', false)) text = 'Some buildings need more materials than you can store. A Storehouse holds more.';
     else if (!s.flags.tubeHint && s.tubes.length) text = 'You have a blueprint tube! Tap 📜 Tubes to start unrolling it.';
-    if (this.mode !== 'view') text = '';
+    if (this.mode !== 'view' || this.sheet) text = '';
     this.hint.textContent = text;
     this.hint.classList.toggle('hidden', !text);
   }
@@ -157,6 +158,9 @@ export class UI {
     if (b.source === 'Blueprint') { const looks = LOOKS[b.id]; const n = g.s.blueprints[b.id] || 0; if (n === 0) id = b.id; }
     const status = g.buildingStatus(id);
     const afford = g.canAfford(st.cost || {});
+    const cap = g.R ? g.R.storage : 150;
+    const c0 = st.cost || {};
+    const overCap = ['l', 's', 'm'].some((k) => (c0[k] || 0) > cap);
     const lines = [];
     if (st.res) lines.push(`🐾 ${st.res} residents`);
     if (st.coins) lines.push(`🪙 ${fmt(st.coins)}/day`);
@@ -170,6 +174,7 @@ export class UI {
     const rarity = b.rarity ? el('span', { class: 'rar ' + b.rarity.toLowerCase() }, b.rarity) : null;
     const card = el('button', { class: 'card' + (status.ok ? '' : ' locked') + (status.ok && !afford ? ' poor' : ''), onclick: () => {
       if (!status.ok) { this.toast(status.why); return; }
+      if (overCap) { this.toast('Your storage can only hold ' + cap + ' of each material. Build a Storehouse first.'); return; }
       if (!afford) { this.toast('Not enough materials yet'); return; }
       const c = g.crews(); if (c.used >= c.max) { this.toast('All build crews are busy'); return; }
       this.closeSheet(); this.startPlace('b', id);
@@ -180,6 +185,7 @@ export class UI {
       el('div', { class: 'cstats' }, lines.join(' · ')),
       el('div', { class: 'ccost' }, status.ok ? costText(st.cost || {}, g.costMult()) : status.why),
       el('div', { class: 'ctime' }, st.time ? '⏳ ' + fmtTime(st.time) : ''),
+      status.ok && overCap ? el('div', { class: 'warn' }, '📦 Needs more storage') : null,
     );
     return card;
   }
@@ -432,8 +438,10 @@ export class UI {
     this.closeSheet();
     const box = el('div', { class: 'reveal ' + res.rarity });
     const m = this.modal('Unrolling…', box);
+    const title = m.box.querySelector('h2');
     box.append(el('div', { class: 'unroll' }, '📜'));
     setTimeout(() => {
+      title.textContent = res.building ? (res.isNew ? 'New blueprint!' : res.twin ? 'New look!' : 'Duplicate') : 'Supplies';
       box.innerHTML = '';
       box.append(el('div', { class: 'rar big ' + res.rarity }, res.rarity.toUpperCase()));
       if (res.building) {
@@ -497,7 +505,12 @@ export class UI {
 
   // ---------- Events ----------
   onEvent(e) {
-    if (e.type === 'built') this.toast(`✨ ${BY_ID[e.o.type].name} is finished! Tap it to open.`);
+    if (e.type === 'built') {
+      this._built = (this._built || 0) + 1;
+      clearTimeout(this._builtT);
+      const name = BY_ID[e.o.type].name;
+      this._builtT = setTimeout(() => { this.toast(this._built > 1 ? `✨ ${this._built} buildings are finished! Tap them to cut the ribbon.` : `✨ ${name} is finished! Tap it to cut the ribbon.`); this._built = 0; }, 50);
+    }
     if (e.type === 'cleared') this.toast(`🧹 ${DEBRIS[e.o.type].name} cleared${e.tube ? ` and left a ${e.tube} blueprint tube!` : '.'}`);
     if (e.type === 'level') this.celebrateLevel(e);
     if (e.type === 'toast') this.toast(e.text);

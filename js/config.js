@@ -116,6 +116,12 @@ export const STATS = {
   'hot-air-balloon-dock': { cost: { c: 25000, l: 400, s: 300, m: 500 }, time: 72 * HOUR, happy: [10, 3], balloon: [25, 4] },
 };
 
+// Pacing knobs: every building's listed cost and build time is multiplied by its tier's factor.
+// Tune these first to speed up or slow down the whole game.
+export const TIER_COST = { Hamlet: 1.2, Village: 3, Town: 4, 'Small city': 5, City: 6, Any: 3 };
+export const TIER_MAT = { Hamlet: 1.2, Village: 1.5, Town: 1.8, 'Small city': 2, City: 2.2, Any: 1.5 };
+export const TIER_TIME = { Hamlet: 1.5, Village: 2, Town: 2, 'Small city': 1.5, City: 1.2, Any: 1 };
+
 // Decorations. Drawn in code for now (placeholders until PixelLab art is made).
 // unlock: either a level or a building id that must exist.
 export const DECOR = {
@@ -150,19 +156,19 @@ export const DECOR = {
 
 // Giant debris on new land. keep = can be left as a happy feature.
 export const DEBRIS = {
-  pinecone: { name: 'Giant pinecone', size: [2, 2], time: 6 * HOUR, cost: 150, tube: 0.25 },
-  leaf: { name: 'Fallen leaf', size: [2, 2], time: 1 * HOUR, cost: 40, tube: 0.05 },
-  button: { name: 'Dropped button', size: [1, 1], time: 30 * MIN, cost: 20, tube: 0.1 },
-  acorn: { name: 'Acorn', size: [1, 1], time: 20 * MIN, cost: 15, tube: 0.05 },
-  puddle: { name: 'Rain puddle', size: [2, 2], time: 2 * HOUR, cost: 60, tube: 0.05, keep: [10, 3] },
-  pebble: { name: 'Mossy pebble', size: [1, 1], time: 45 * MIN, cost: 30, tube: 0.05, keep: [6, 2] },
-  twig: { name: 'Twig', size: [3, 1], time: 3 * HOUR, cost: 80, tube: 0.15 },
-  bottlecap: { name: 'Bottle cap', size: [2, 2], time: 12 * HOUR, cost: 300, tube: 0.5 },
+  pinecone: { name: 'Giant pinecone', size: [2, 2], time: 6 * HOUR, cost: 150, tube: 0.1 },
+  leaf: { name: 'Fallen leaf', size: [2, 2], time: 1 * HOUR, cost: 40, tube: 0.02 },
+  button: { name: 'Dropped button', size: [1, 1], time: 30 * MIN, cost: 20, tube: 0.04 },
+  acorn: { name: 'Acorn', size: [1, 1], time: 20 * MIN, cost: 15, tube: 0.02 },
+  puddle: { name: 'Rain puddle', size: [2, 2], time: 2 * HOUR, cost: 60, tube: 0.02, keep: [10, 3] },
+  pebble: { name: 'Mossy pebble', size: [1, 1], time: 45 * MIN, cost: 30, tube: 0.02, keep: [6, 2] },
+  twig: { name: 'Twig', size: [3, 1], time: 3 * HOUR, cost: 80, tube: 0.06 },
+  bottlecap: { name: 'Bottle cap', size: [2, 2], time: 12 * HOUR, cost: 300, tube: 0.25 },
 };
 
 // Land plots: nth purchase costs and needs this level.
-export const plotCost = (n) => Math.round(300 * Math.pow(1.55, n) / 50) * 50;
-export const plotLevel = (n) => Math.min(35, 2 + n * 2);
+export const plotCost = (n) => Math.round((300 + 160 * n * n) / 50) * 50;
+export const plotLevel = (n) => Math.min(30, 2 + Math.floor(n * 0.8));
 
 // Blueprint tubes
 export const TUBES = {
@@ -175,9 +181,9 @@ export const PITY_MAX = 8; // duplicates or commons in a row before a guaranteed
 // Level-up rewards
 export const levelReward = (L) => {
   const r = { coins: 100 * L, tubes: [] };
-  if (L % 5 === 0) r.tubes.push('fine');
-  else if (L % 2 === 0) r.tubes.push('plain');
-  if ([10, 15, 20, 30].includes(L)) r.tubes.push('gilded');
+  if ([10, 15, 20, 30, 40].includes(L)) r.tubes.push('gilded');
+  else if (L % 5 === 0) r.tubes.push('fine');
+  else if (L % 3 === 0) r.tubes.push('plain');
   return r;
 };
 
