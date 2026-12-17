@@ -1,0 +1,114 @@
+import { ROSTER } from './roster.js';
+import { STATS, DECOR, DEBRIS, MAP, PLOT, START_PLOTS, START } from './config.js';
+import { mulberry32 } from './util.js';
+
+export const SAVE_KEY = 'cozy-city-save-v1';
+
+// Lookups
+export const BY_ID = {};
+for (const b of ROSTER) BY_ID[b.id] = b;
+export const LOOKS = {}; // base id -> [ids]
+for (const b of ROSTER) (LOOKS[b.base] ||= []).push(b.id);
+export const BASES = ROSTER.filter((b) => b.base === b.id);
+
+export const statsOf = (id) => STATS[BY_ID[id] ? BY_ID[id].base : id] || {};
+export const isHome = (id) => /Home/.test(BY_ID[id]?.type || '');
+export const isUnique = (id) => {
+  const b = BY_ID[id];
+  return b && (b.type === 'Milestone' || b.type === 'Landmark' || b.base === 'town-hall' || b.base === 'city-hall');
+};
+
+export function newGame(now = Date.now()) {
+  const s = {
+    v: 1,
+    created: now,
+    lastTick: now,
+    res: { ...START },
+    best: 0,
+    level: 1,
+    plots: START_PLOTS.map(([x, y]) => x + ',' + y),
+    plotsBought: 0,
+    objects: [],
+    roads: {},
+    tubes: [{ q: 'plain' }],
+    blueprints: {},
+    pity: 0,
+    plays: {},
+    nudges: {},
+    seen: {},
+    stats: { earned: 0, built: 0, tubes: 0 },
+    nextId: 1,
+    log: [],
+    seed: (now % 100000) | 0,
+    tutorial: 0,
+  };
+  // Scatter a little giant debris on the starting land (never in the very middle).
+  const rng = mulberry32(s.seed);
+  const kinds = ['leaf', 'acorn', 'button', 'pebble', 'leaf', 'acorn', 'twig', 'puddle', 'pinecone'];
+  let tries = 0;
+  for (const k of kinds) {
+    while (tries++ < 400) {
+      const d = DEBRIS[k];
+      const x = 16 + Math.floor(rng() * 16), y = 16 + Math.floor(rng() * 16);
+      if (x >= 21 && x <= 26 && y >= 21 && y <= 26) continue;
+      if (x + d.size[0] > 32 || y + d.size[1] > 32) continue;
+      if (!areaFree(s, x, y, d.size[0], d.size[1])) continue;
+      addObject(s, { kind: 'x', type: k, x, y, w: d.size[0], h: d.size[1], st: 'idle' });
+      break;
+    }
+  }
+  return s;
+}
+
+export function addObject(s, o) {
+  o.id = s.nextId++;
+  o.seed = (o.id * 7919) % 1000;
+  s.objects.push(o);
+  return o;
+}
+
+export function plotOf(x, y) { return Math.floor(x / PLOT) + ',' + Math.floor(y / PLOT); }
+export function isOwned(s, x, y) {
+  if (x < 0 || y < 0 || x >= MAP || y >= MAP) return false;
+  return s.plots.includes(plotOf(x, y));
+}
+
+export function objectAt(s, x, y) {
+  for (const o of s.objects) if (x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h) return o;
+  return null;
+}
+
+export function areaFree(s, x, y, w, h, ignore = null) {
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+    if (!isOwned(s, i, j)) return false;
+    if (s.roads[i + ',' + j]) return false;
+    const o = objectAt(s, i, j);
+    if (o && o !== ignore) return false;
+  }
+  return true;
+}
+
+export function save(s) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* storage full or private mode */ }
+}
+
+export function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || s.v !== 1) return null;
+    return s;
+  } catch (e) { return null; }
+}
+
+export const townHall = (s) => s.objects.find((o) => o.kind === 'b' && (BY_ID[o.type].base === 'town-hall' || BY_ID[o.type].base === 'city-hall'));
+
+export const builtCount = (s, base, doneOnly = true) =>
+  s.objects.filter((o) => o.kind === 'b' && BY_ID[o.type].base === base && (!doneOnly || o.st === 'done')).length;
+
+export function decorUnlocked(s, id) {
+  const d = DECOR[id];
+  if (d.building) return builtCount(s, d.building) > 0;
+  return s.level >= d.level;
+}
