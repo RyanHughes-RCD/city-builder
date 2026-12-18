@@ -4,7 +4,7 @@ import { MAP } from './config.js';
 import { mulberry32 } from './util.js';
 
 export const LAND = 0, RIVER = 1, SEA = 2, SAND = 3;
-export const PAD = 12; // sea keeps going past the edge of the map
+export const PAD = 20; // sea keeps going past the edge of the map
 
 let cache = { seed: null };
 
@@ -12,7 +12,7 @@ function gen(seed) {
   const r = mulberry32((seed * 7 + 13) | 0);
   const p1 = r() * 6.28, p2 = r() * 6.28;
   // the shore runs left-right across the screen (constant x+y), with a gentle wobble
-  const shore = (d) => 77 + Math.round(2 * Math.sin(d * 0.21 + p1) + 1.3 * Math.sin(d * 0.53 + p2));
+  const shore = (d) => 2 * MAP - 19 + Math.round(2 * Math.sin(d * 0.21 + p1) + 1.3 * Math.sin(d * 0.53 + p2));
   const N = MAP + PAD * 2;
   const t = new Uint8Array(N * N);
   const at = (x, y) => (y + PAD) * N + (x + PAD);
@@ -24,7 +24,7 @@ function gen(seed) {
   // and wanders down until it meets the sea. a = across, b = along.
   const side = r() < 0.5 ? 0 : 1;
   const xy = (a, b) => (side ? [b, a] : [a, b]);
-  let a = 33 + Math.floor(r() * 8), dir = r() < 0.5 ? -1 : 1;
+  let a = MAP / 2 + 9 + Math.floor(r() * 8), dir = r() < 0.5 ? -1 : 1;
   const river = [];
   for (let b = 0; b < MAP + PAD; b++) {
     const [x, y] = xy(a, b);
@@ -32,7 +32,7 @@ function gen(seed) {
     t[at(x, y)] = RIVER; river.push([x, y]);
     if (r() < 0.3) dir = -dir;
     if (r() < 0.5) {
-      const na = Math.max(32, Math.min(45, a + dir));
+      const na = Math.max(MAP / 2 + 8, Math.min(MAP - 6, a + dir));
       if (na !== a) {
         a = na;
         const [x2, y2] = xy(a, b);

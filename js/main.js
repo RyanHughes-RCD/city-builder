@@ -1,16 +1,19 @@
 import { loadAll } from './sprites.js';
+import { loadIcons, watchIcons } from './icons.js';
 import { buildDecor } from './decor.js';
 import { Game } from './game.js';
 import { Renderer, iso } from './render.js';
 import { UI } from './ui.js';
 import { setupInput } from './input.js';
 import { townHall } from './state.js';
-import { PLOT } from './config.js';
+import { PLOT, MAP } from './config.js';
 import { fmt } from './util.js';
 
 async function boot() {
   const bar = document.querySelector('#loading i');
   await loadAll((p) => { bar.style.width = (p * 100).toFixed(0) + '%'; });
+  await loadIcons();
+  watchIcons();
   try { await document.fonts.load("600 12px 'DotGothic16'"); } catch (e) { /* fall back to system font */ }
   await buildDecor();
   const g = new Game();
@@ -26,7 +29,7 @@ async function boot() {
   const before = { ...g.s.res };
   g.update();
   const th = townHall(g.s);
-  if (th) r.centerOn(th.x + th.w / 2, th.y + th.h / 2); else r.centerOn(24, 24);
+  if (th) r.centerOn(th.x + th.w / 2, th.y + th.h / 2); else r.centerOn(MAP / 2, MAP / 2);
   r.cam.z = 2;
   if (away > 10 * 60 * 1000 && th) {
     const gained = g.s.res.c - before.c;

@@ -3,9 +3,10 @@
 
 export const TW = 32; // tile width in world pixels
 export const TH = 16; // tile height
-export const MAP = 48; // map is MAP x MAP tiles
+export const MAP = 80; // map is MAP x MAP tiles
 export const PLOT = 8; // land is sold in PLOT x PLOT chunks
-export const START_PLOTS = [[2, 2], [2, 3], [3, 2], [3, 3]];
+export const START_PLOTS = [[4, 4], [4, 5], [5, 4], [5, 5]]; // the middle of the map
+export const MAP_SHIFT = 16; // saves from the old 48-tile map move this far to stay in the middle
 
 export const MIN = 60, HOUR = 3600, DAY = 86400;
 

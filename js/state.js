@@ -1,5 +1,5 @@
 import { ROSTER } from './roster.js';
-import { STATS, DECOR, DEBRIS, MAP, PLOT, START_PLOTS, START, TIER_COST, TIER_MAT, TIER_TIME } from './config.js';
+import { STATS, DECOR, DEBRIS, MAP, PLOT, MAP_SHIFT, START_PLOTS, START, TIER_COST, TIER_MAT, TIER_TIME } from './config.js';
 import { mulberry32 } from './util.js';
 import { isWater } from './terrain.js';
 
@@ -33,6 +33,7 @@ export const isUnique = (id) => {
 export function newGame(now = Date.now()) {
   const s = {
     v: 1,
+    mapV: 2,
     created: now,
     lastTick: now,
     res: { ...START },
@@ -61,9 +62,10 @@ export function newGame(now = Date.now()) {
   for (const k of kinds) {
     while (tries++ < 400) {
       const d = DEBRIS[k];
-      const x = 16 + Math.floor(rng() * 16), y = 16 + Math.floor(rng() * 16);
-      if (x >= 21 && x <= 26 && y >= 21 && y <= 26) continue;
-      if (x + d.size[0] > 32 || y + d.size[1] > 32) continue;
+      const C = MAP / 2;
+      const x = C - 8 + Math.floor(rng() * 16), y = C - 8 + Math.floor(rng() * 16);
+      if (x >= C - 3 && x <= C + 2 && y >= C - 3 && y <= C + 2) continue;
+      if (x + d.size[0] > C + 8 || y + d.size[1] > C + 8) continue;
       if (!areaFree(s, x, y, d.size[0], d.size[1])) continue;
       addObject(s, { kind: 'x', type: k, x, y, w: d.size[0], h: d.size[1], st: 'idle' });
       break;
@@ -111,6 +113,7 @@ export function load() {
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (!s || s.v !== 1) return null;
+    if (!s.mapV) migrateMap(s);
     // drop debris types that no longer exist, and any that sits in water
     s.objects = s.objects.filter((o) => o.kind !== 'x' || (DEBRIS[o.type] && !isWater(s, o.x, o.y)));
     return s;
@@ -126,4 +129,15 @@ export function decorUnlocked(s, id) {
   const d = DECOR[id];
   if (d.building) return builtCount(s, d.building) > 0;
   return s.level >= d.level;
+}
+
+// The map grew from 48 to 80 tiles. Move an old town into the middle of the new map.
+function migrateMap(s) {
+  const d = MAP_SHIFT, dp = MAP_SHIFT / PLOT;
+  for (const o of s.objects) { o.x += d; o.y += d; }
+  const roads = {};
+  for (const k in s.roads) { const [x, y] = k.split(',').map(Number); roads[(x + d) + ',' + (y + d)] = s.roads[k]; }
+  s.roads = roads;
+  s.plots = s.plots.map((k) => { const [x, y] = k.split(',').map(Number); return (x + dp) + ',' + (y + dp); });
+  s.mapV = 2;
 }

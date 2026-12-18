@@ -4,11 +4,13 @@ import { IMG, RESIDENTS } from './sprites.js';
 import { DECO_IMG, DEBRIS_IMG, placeSprite } from './decor.js';
 import { hash2, fmtTime, mulberry32 } from './util.js';
 import { daylight } from './weather.js';
+import { ICON_IMG, iconFor } from './icons.js';
 import { fxGround, fxAbove, fxScreen, windFor } from './weatherfx.js';
 import { terrainAt, isRiver, RIVER, SEA, SAND, PAD } from './terrain.js';
 
-export const OX = MAP * TW / 2 + 40, OY = 120;
-export const WORLD_W = MAP * TW + 80, WORLD_H = MAP * TH + 220;
+// the world is the map plus a PAD-tile ring of wild land and sea, all drawn, so the camera never shows a void
+export const WORLD_W = (MAP + 2 * PAD) * TW, WORLD_H = (MAP + 2 * PAD) * TH + 60;
+export const OX = WORLD_W / 2, OY = PAD * TH + 40;
 
 export const iso = (x, y) => [(x - y) * TW / 2 + OX, (x + y) * TH / 2 + OY];
 export function toTile(wx, wy) {
@@ -36,16 +38,30 @@ export class Renderer {
     this.dpr = dpr;
     this.W = this.cv.clientWidth; this.H = this.cv.clientHeight;
     this.cv.width = Math.round(this.W * dpr); this.cv.height = Math.round(this.H * dpr);
+    this.clampCam();
   }
 
   worldToScreen(wx, wy) { return [(wx - this.cam.x) * this.cam.z + this.W / 2, (wy - this.cam.y) * this.cam.z + this.H / 2]; }
   screenToWorld(sx, sy) { return [(sx - this.W / 2) / this.cam.z + this.cam.x, (sy - this.H / 2) / this.cam.z + this.cam.y]; }
   screenToTile(sx, sy) { const [wx, wy] = this.screenToWorld(sx, sy); return toTile(wx, wy); }
-  centerOn(tx, ty) { const [x, y] = iso(tx, ty); this.cam.x = x; this.cam.y = y; }
+  centerOn(tx, ty) { const [x, y] = iso(tx, ty); this.cam.x = x; this.cam.y = y; this.clampCam(); }
+  // smallest zoom that still keeps the screen inside the drawn world, and lets every map corner be seen
+  minZoom() {
+    const span = 2 * PAD + MAP - 0.5;
+    return Math.max(1, (this.W / 32 + this.H / 16) / span, this.H / (PAD * TW - 8), this.W / (PAD * 4 * TW - 16));
+  }
+  // keep all four screen corners inside the diamond of drawn tiles
   clampCam() {
-    this.cam.z = Math.max(1, Math.min(6, this.cam.z));
-    this.cam.x = Math.max(0, Math.min(WORLD_W, this.cam.x));
-    this.cam.y = Math.max(0, Math.min(WORLD_H, this.cam.y));
+    const zMin = this.minZoom();
+    this.cam.z = Math.max(zMin, Math.min(6, this.cam.z));
+    const z = this.cam.z;
+    const lo = -PAD + 0.25, hi = MAP + PAD - 0.25;
+    const k = (this.W / 2 / z) / (TW / 2) + (this.H / 2 / z) / (TH / 2);
+    const U = (this.cam.x - OX) / (TW / 2), V = (this.cam.y - OY) / (TH / 2);
+    const cl = (v) => Math.max(2 * lo + k, Math.min(2 * hi - k, v));
+    const A = cl(U + V), B = cl(V - U);
+    this.cam.x = OX + (A - B) / 2 * (TW / 2);
+    this.cam.y = OY + (A + B) / 2 * (TH / 2);
   }
 
   // ---------- Ground ----------
@@ -53,14 +69,11 @@ export class Renderer {
     const s = this.g.s;
     const c = this.ground.getContext('2d');
     c.clearRect(0, 0, WORLD_W, WORLD_H);
-    // sea past the edge of the map
+    // the map plus the wild ring around it (land past the edge can't be bought, but is drawn)
     this.water = [];
     for (let y = -PAD; y < MAP + PAD; y++) for (let x = -PAD; x < MAP + PAD; x++) {
-      if (x >= 0 && y >= 0 && x < MAP && y < MAP) continue;
-      if (terrainAt(s, x, y) === SEA) { this.seaTile(c, x, y); this.water.push([x, y]); }
-    }
-    for (let y = 0; y < MAP; y++) for (let x = 0; x < MAP; x++) {
-      const owned = isOwned(s, x, y);
+      const inMap = x >= 0 && y >= 0 && x < MAP && y < MAP;
+      const owned = inMap && isOwned(s, x, y);
       const h = hash2(x, y, 3);
       const ter = terrainAt(s, x, y);
       if (ter === SEA) { this.seaTile(c, x, y, owned); this.water.push([x, y]); continue; }
@@ -68,7 +81,8 @@ export class Renderer {
       if (ter === SAND) { this.sandTile(c, x, y, owned); continue; }
       let col;
       if (owned) col = h < 0.33 ? '#7cb45a' : h < 0.66 ? '#76ae55' : '#82b960';
-      else col = h < 0.5 ? '#5f8f4a' : '#5a8946';
+      else if (inMap) col = h < 0.5 ? '#5f8f4a' : '#5a8946';
+      else col = h < 0.5 ? '#567f43' : '#527b40';
       this.tile(c, x, y, col);
       if (owned) {
         // grass tufts
@@ -76,7 +90,7 @@ export class Renderer {
         if (h < 0.04) { const [cx, cy] = iso(x + 0.5, y + 0.5); c.fillStyle = '#f4f0d8'; c.fillRect(cx, cy, 1, 1); c.fillStyle = '#ffd34e'; c.fillRect(cx + 5, cy - 2, 1, 1); }
       } else {
         // giant grass blades on wild land
-        if (h > 0.7) {
+        if (h > (inMap ? 0.7 : 0.5)) {
           const [cx, cy] = iso(x + 0.5, y + 0.5);
           const r = mulberry32((x * 99 + y) | 0);
           for (let i = 0; i < 3; i++) {
@@ -546,11 +560,11 @@ export class Renderer {
         ctx.fillStyle = '#5a4a3a'; ctx.fillRect(sx - w / 2 + 4, by + 4, w - 8, 3);
         ctx.fillStyle = '#ffd34e'; ctx.fillRect(sx - w / 2 + 4, by + 4, (w - 8) * Math.max(0, Math.min(1, prog)), 3);
         ctx.fillStyle = '#fff6e0'; ctx.font = "600 10px 'DotGothic16', system-ui, sans-serif"; ctx.fillText(label, sx + 5, by - 2);
-        ctx.font = '9px system-ui'; ctx.fillText(icon, sx - w / 2 + 8, by - 2);
+        drawIcon(ctx, icon, sx - w / 2 + 9, by - 2, 12);
       } else {
         ctx.fillStyle = 'rgba(255,248,230,0.95)'; ctx.strokeStyle = '#2b1d1a'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(sx, by, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '12px system-ui'; ctx.fillStyle = '#000'; ctx.fillText(icon, sx, by + 1);
+        drawIcon(ctx, icon, sx, by, 15);
       }
     }
   }
@@ -558,4 +572,10 @@ export class Renderer {
 
 export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawIcon(ctx, emoji, x, y, size) {
+  const im = ICON_IMG[iconFor(emoji)];
+  if (im) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, Math.round(x - size / 2), Math.round(y - size / 2), size, size); }
+  else { ctx.font = size * 0.8 + 'px system-ui'; ctx.fillStyle = '#000'; ctx.fillText(emoji, x, y + 1); }
 }

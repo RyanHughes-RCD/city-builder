@@ -60,7 +60,7 @@ export function fxGround(R, ctx, t, dt, w) {
     }
   }
   // splashes on land
-  const N = Math.round(90 * amt), P = 0.35;
+  const N = Math.round(90 * amt * (MAP / 48) ** 2), P = 0.35;
   for (let i = 0; i < N; i++) {
     const ph = sec / P + i / N, cyc = Math.floor(ph), age = ph - cyc;
     const x = Math.floor(hash2(i, cyc, 31) * MAP), y = Math.floor(hash2(i, cyc, 32) * MAP);
@@ -86,10 +86,11 @@ function ring(ctx, cx, cy, r, a) {
 const CLOUDS = { cloud: [18, 0.17], showers: [12, 0.13], breeze: [12, 0.12], sun: [5, 0.07], rain: [18, 0.13], storm: [20, 0.17], snow: [12, 0.08] };
 export function fxAbove(R, ctx, t, dt, w, night) {
   textures();
+  const AREA = WORLD_W * WORLD_H / (1616 * 988); // counts were tuned on the old 48-tile world
   const sec = t / 1000;
   const cl = CLOUDS[w];
   if (cl && night < 0.8) {
-    const [n, a] = cl;
+    const [n0, a] = cl, n = Math.round(n0 * AREA);
     const speed = 4 + windFor(w) * 1.5;
     ctx.globalAlpha = a * (1 - night);
     for (let i = 0; i < n; i++) {
@@ -105,7 +106,7 @@ export function fxAbove(R, ctx, t, dt, w, night) {
     ctx.globalAlpha = 1;
   }
   if (w === 'fog') {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0, nf = Math.round(14 * AREA); i < nf; i++) {
       const r = mulberry32(i * 313 + 3);
       const tex = fogTex[i % 2];
       const sc = 1.2 + r() * 1.2;
