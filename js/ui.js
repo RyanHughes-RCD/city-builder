@@ -488,6 +488,8 @@ export class UI {
       const eff = [];
       if (w.happy) eff.push(`${w.happy > 0 ? '+' : ''}${w.happy} happiness town-wide`);
       if (g.weather === 'sun') eff.push('ice cream sells 50% more');
+      if (g.weather === 'breeze') eff.push('chimney smoke and leaves blow across town');
+      if (g.weather === 'rain' || g.weather === 'storm' || g.weather === 'showers') eff.push('fewer residents out walking');
       if (w.rare) eff.push('better blueprint odds while it lasts');
       body.append(el('p', {}, eff.length ? eff.join(', ') + '.' : 'A quiet day.'));
       body.append(el('p', { class: 'note' }, 'The weather follows the real calendar. The Observatory can reveal tomorrow, and the Weather Vane can nudge it.'));

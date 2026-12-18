@@ -12,7 +12,7 @@ export class Residents {
     if (!g.R || !g.D || !g.D.connectedRoads.size) return 0;
     let n = Math.min(48, Math.ceil(g.R.residents / 2.5), g.D.connectedRoads.size * 2);
     if (isNight(t)) n = Math.ceil(n * 0.2);
-    if (g.weather === 'rain' || g.weather === 'storm') n = Math.ceil(n * 0.5);
+    if (g.weather === 'rain' || g.weather === 'storm' || g.weather === 'showers') n = Math.ceil(n * 0.5);
     return n;
   }
 

@@ -4,6 +4,7 @@ import { IMG, RESIDENTS } from './sprites.js';
 import { DECO_IMG, DEBRIS_IMG, placeSprite } from './decor.js';
 import { hash2, fmtTime, mulberry32 } from './util.js';
 import { daylight } from './weather.js';
+import { fxGround, fxAbove, fxScreen, windFor } from './weatherfx.js';
 import { terrainAt, isRiver, RIVER, SEA, SAND, PAD } from './terrain.js';
 
 export const OX = MAP * TW / 2 + 40, OY = 120;
@@ -270,6 +271,7 @@ export class Renderer {
     ctx.fillStyle = '#4c9ccf'; ctx.fillRect(-2000, WORLD_H - 60, WORLD_W + 4000, 3000); // open sea below the map
     ctx.drawImage(this.ground, 0, 0);
     this.drawWaterSparkle(ctx, t);
+    fxGround(this, ctx, t, dt, g.weather);
     // ground tints: snow cover, night
     const w = g.weather;
     if (g.snowCover > 0.01) { ctx.globalAlpha = 0.55 * g.snowCover; ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = '#c8d4e8'; ctx.fillRect(0, 0, WORLD_W, WORLD_H); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
@@ -299,6 +301,7 @@ export class Renderer {
     }
     // smoke and other particles
     this.updateParticles(ctx, t, dt, night);
+    fxAbove(this, ctx, t, dt, g.weather, night);
     // light glows
     if (night > 0.3 && lamps.length) {
       ctx.globalCompositeOperation = 'lighter';
@@ -412,6 +415,7 @@ export class Renderer {
           // a soft glow from a couple of windows
           const L = im.lights;
           if (L.length) { const a = L[(o.seed) % L.length]; lamps.push([x + a[0] * sc, y + a[1] * sc, 10, 0.6]); }
+          else { const m = BY_ID[o.type].sprite; lamps.push([x + (m.bx + m.bw / 2) * sc, y + (m.by + m.bh * 0.7) * sc, 14, 0.7]); } // no windows found: a warm glow from inside
         }
       }
       // smoke
@@ -495,7 +499,7 @@ export class Renderer {
   }
 
   updateParticles(ctx, t, dt, night) {
-    const wind = this.g.wind || 2;
+    const wind = windFor(this.g.weather) * 1.5;
     const ps = this.particles;
     for (let i = ps.length - 1; i >= 0; i--) {
       const p = ps[i];
@@ -512,71 +516,7 @@ export class Renderer {
   }
 
   // ---------- Weather (screen space) ----------
-  drawWeather(ctx, t, dt, w, night) {
-    const W = this.W, H = this.H, P = this.weatherParts;
-    const want = { rain: 140, storm: 220, snow: 110 }[w] || 0;
-    while (P.length < want) P.push({ x: Math.random() * W, y: Math.random() * H, s: 0.6 + Math.random() * 0.8 });
-    if (P.length > want) P.length = want;
-    if (w === 'rain' || w === 'storm') {
-      ctx.strokeStyle = night > 0.5 ? 'rgba(160,180,220,0.45)' : 'rgba(200,220,255,0.6)'; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (const p of P) {
-        p.y += 520 * p.s * dt; p.x -= 80 * p.s * dt;
-        if (p.y > H) { p.y = -10; p.x = Math.random() * (W + 60); }
-        ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 3, p.y + 9 * p.s);
-      }
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(40,50,80,0.15)'; ctx.fillRect(0, 0, W, H);
-      if (w === 'storm') {
-        if (this.flash <= 0 && Math.random() < dt * 0.08) this.flash = 0.25;
-        if (this.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${this.flash * 1.6})`; ctx.fillRect(0, 0, W, H); this.flash -= dt; }
-      }
-    } else if (w === 'snow') {
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      for (const p of P) {
-        p.y += 30 * p.s * dt; p.x += Math.sin(t / 900 + p.s * 10) * 12 * dt;
-        if (p.y > H) { p.y = -4; p.x = Math.random() * W; }
-        const r = p.s > 1.1 ? 2 : 1;
-        ctx.fillRect(Math.round(p.x), Math.round(p.y), r, r);
-      }
-    } else if (w === 'fog') {
-      const gr = ctx.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, 'rgba(220,225,230,0.35)'); gr.addColorStop(1, 'rgba(220,225,230,0.15)');
-      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    } else if (w === 'cloud') {
-      ctx.fillStyle = 'rgba(60,70,90,0.08)'; ctx.fillRect(0, 0, W, H);
-      // drifting cloud shadows
-      for (let i = 0; i < 3; i++) {
-        const x = ((t / 120 + i * 400) % (W + 600)) - 300, y = (i * 260 + 120) % H;
-        ctx.fillStyle = 'rgba(30,40,60,0.07)'; ctx.beginPath(); ctx.ellipse(x, y, 160, 70, 0, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (w === 'rainbow') {
-      const cx = W * 0.7, cy = H * 0.55, cols = ['#ff6a6a', '#ffb04a', '#ffe85a', '#7ad06a', '#5ab0ff', '#8a7aff'];
-      ctx.globalAlpha = 0.28; ctx.lineWidth = 7;
-      cols.forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(cx, cy, W * 0.6 - i * 7, Math.PI, Math.PI * 2); ctx.stroke(); });
-      ctx.globalAlpha = 1;
-    } else if (w === 'aurora') {
-      for (let i = 0; i < 3; i++) {
-        const gr = ctx.createLinearGradient(0, 0, 0, H * 0.5);
-        gr.addColorStop(0, 'rgba(80,255,170,0)'); gr.addColorStop(0.5, `rgba(${80 + i * 50},255,${170 + i * 30},0.16)`); gr.addColorStop(1, 'rgba(80,255,170,0)');
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, 40 + i * 30);
-        for (let x = 0; x <= W; x += 20) ctx.lineTo(x, 60 + i * 30 + Math.sin(x / 60 + t / 2000 + i) * 25);
-        ctx.lineTo(W, H * 0.45); ctx.lineTo(0, H * 0.45); ctx.fill();
-      }
-    } else if (w === 'meteor' || w === 'clear') {
-      if (night > 0.5 && !this.stars) this.stars = Array.from({ length: 50 }, () => [Math.random(), Math.random() * 0.4, Math.random()]);
-      if (night > 0.5) {
-        for (const [x, y, b] of this.stars) { ctx.fillStyle = `rgba(255,255,230,${(0.3 + 0.5 * Math.abs(Math.sin(t / 700 + b * 20))) * night})`; ctx.fillRect(Math.round(x * W), Math.round(y * H), 1, 1); }
-        if (w === 'meteor') {
-          if (!this.met || this.met.life > 1) this.met = Math.random() < dt * 0.5 ? { x: Math.random() * W, y: Math.random() * H * 0.3, life: 0 } : this.met;
-          if (this.met && this.met.life <= 1) { const m = this.met; m.life += dt * 1.5; ctx.strokeStyle = `rgba(255,255,220,${1 - m.life})`; ctx.beginPath(); ctx.moveTo(m.x + m.life * 120, m.y + m.life * 50); ctx.lineTo(m.x + m.life * 120 - 30, m.y + m.life * 50 - 12); ctx.stroke(); }
-        }
-      }
-    }
-    // dusk and dawn warmth
-    const d = this.daylight;
-    if (d > 0.05 && d < 0.95) { ctx.fillStyle = `rgba(255,140,60,${0.12 * (1 - Math.abs(d - 0.5) * 2)})`; ctx.fillRect(0, 0, W, H); }
-  }
+  drawWeather(ctx, t, dt, w, night) { fxScreen(this, ctx, t, dt, w, night); }
 
   // ---------- Bubbles over buildings ----------
   drawBubbles(ctx, t) {

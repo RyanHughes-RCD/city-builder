@@ -9,17 +9,20 @@ export const WEATHER = {
   storm: { name: 'Thunderstorm', icon: '⛈️', happy: -4 },
   snow: { name: 'Snow', icon: '🌨️', happy: 2 },
   fog: { name: 'Fog', icon: '🌫️', happy: -1 },
+  breeze: { name: 'Breezy', icon: '🍃', happy: 1 },
+  showers: { name: 'Sun showers', icon: '🌦️', happy: 0 },
   rainbow: { name: 'Rainbow', icon: '🌈', happy: 8, rare: true },
   aurora: { name: 'Aurora', icon: '🌌', happy: 8, rare: true },
   meteor: { name: 'Shooting stars', icon: '🌠', happy: 6, rare: true },
 };
 
 function baseOdds(month) {
-  // month 0-11. Gentle seasons for a temperate small town.
-  if (month === 11 || month <= 1) return { sun: 18, cloud: 26, rain: 8, storm: 1, snow: 36, fog: 11 };
-  if (month <= 4) return { sun: 32, cloud: 28, rain: 26, storm: 4, snow: 2, fog: 8 };
-  if (month <= 7) return { sun: 55, cloud: 20, rain: 14, storm: 8, snow: 0, fog: 3 };
-  return { sun: 30, cloud: 30, rain: 24, storm: 4, snow: 3, fog: 9 };
+  // month 0-11. Gentle seasons for a temperate small town. Winter still snows a lot,
+  // but most days are something else.
+  if (month === 11 || month <= 1) return { sun: 20, cloud: 20, rain: 9, showers: 3, storm: 1, snow: 24, fog: 13, breeze: 10 };
+  if (month <= 4) return { sun: 28, cloud: 20, rain: 18, showers: 10, storm: 4, snow: 1, fog: 7, breeze: 12 };
+  if (month <= 7) return { sun: 48, cloud: 14, rain: 9, showers: 9, storm: 8, snow: 0, fog: 2, breeze: 10 };
+  return { sun: 24, cloud: 24, rain: 18, showers: 5, storm: 4, snow: 2, fog: 10, breeze: 13 };
 }
 
 // Weather for a 4-hour block. nudges = { [dayKey]: 'sun'|'rain'|'snow' }
@@ -33,17 +36,18 @@ export function weatherAt(t, nudges = {}) {
   const dayRng = mulberry32(dk * 7 + 11);
   const dayMain = weightedPick(dayRng, odds);
   const rng = mulberry32(dk * 31 + block * 977 + 5);
-  let w = rng() < 0.6 ? dayMain : weightedPick(rng, odds);
+  let w = rng() < 0.5 ? dayMain : weightedPick(rng, odds);
   const night = d.getHours() >= 20 || d.getHours() < 5;
   const r = rng();
   // Rare weather
-  if ((w === 'sun' || w === 'cloud') && !night && r < 0.06 && block > 0) {
+  if ((w === 'sun' || w === 'cloud' || w === 'showers') && !night && r < 0.06 && block > 0) {
     const prev = mulberry32(dk * 31 + (block - 1) * 977 + 5);
-    if (prev() >= 0.6) w = 'rainbow';
+    if (prev() >= 0.5) w = 'rainbow';
   }
   if (night && (w === 'snow' || w === 'cloud' || w === 'fog') && d.getMonth() >= 10 || night && d.getMonth() <= 2) {
     if (r > 0.96) w = 'aurora';
   }
+  if (night && w === 'showers') w = 'rain';
   if (night && w === 'sun') w = r > 0.93 ? 'meteor' : 'clear';
   return w;
 }

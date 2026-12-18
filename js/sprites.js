@@ -37,6 +37,8 @@ export function darken(c, tint = NIGHT) {
 }
 
 // Find small clusters of glass-coloured pixels: these are the windows.
+const glassBlue = (r, g, b) => b > r + 25;
+
 function findWindows(c) {
   const W = c.width, H = c.height;
   const p = c.getContext('2d').getImageData(0, 0, W, H).data;
@@ -76,7 +78,24 @@ function findWindows(c) {
         if (nx < 0 || ny < 0 || nx >= W || ny >= H || p[(ny * W + nx) * 4 + 3] < 200) enclosed = false;
       }
     }
-    if (comp.length >= 2 && comp.length <= 16 && w <= 4 && h <= 6 && h >= w - 1 && enclosed) for (const q of comp) out.push([q % W, (q / W) | 0]);
+    if (!(comp.length >= 2 && comp.length <= 16 && w <= 4 && h <= 6 && h >= w - 1 && enclosed)) continue;
+    // Roof texture (slate, thatch) makes small bright patches that look like glass. A real window
+    // sits in a frame or wall of a different colour, so reject patches whose surroundings share their hue.
+    const inComp = new Set(comp);
+    let ring = 0, same = 0;
+    const blue = glassBlue(p[comp[0] * 4], p[comp[0] * 4 + 1], p[comp[0] * 4 + 2]);
+    for (const q of comp) {
+      const qx = q % W, qy = (q / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const n = (qy + dy) * W + (qx + dx);
+        if (inComp.has(n)) continue;
+        const i = n * 4; ring++;
+        const r = p[i], g = p[i + 1], b = p[i + 2];
+        if (blue ? (b > r + 8 && b >= g - 20 && r + g + b > 120) : (r - b > 50 && r > 110)) same++;
+      }
+    }
+    if (ring && same / ring > 0.4) continue;
+    for (const q of comp) out.push([q % W, (q / W) | 0]);
   }
   return out;
 }
@@ -130,11 +149,18 @@ export async function loadAll(onProgress) {
 // Each resident sprite uses up to 4 colours. Keep the outline, swap the rest for a few
 // natural-looking coats.
 const COATS = {
-  cat: [['#e8a25a', '#b86e2e', '#fff1d6'], ['#8a8a96', '#5c5c68', '#f2f2f2'], ['#3a3440', '#24202a', '#f0e6d8'], ['#f3ece0', '#c9bfae', '#f0a0a8'], ['#c98b4f', '#3a2c22', '#f7e8cf']],
-  frog: [['#7fc35a', '#4e8a3a', '#f4e27a'], ['#5aa8c3', '#3a6e8a', '#f7f0d0'], ['#c3a25a', '#8a6e3a', '#f0e0b0'], ['#e07a5a', '#a04a3a', '#2a2a2a']],
-  mouse: [['#b8a898', '#8a7a6a', '#f3b8b8'], ['#f2ece4', '#c8bfb4', '#f3a8b0'], ['#8a6a4e', '#5e4632', '#f0c0a0'], ['#9a9aa8', '#6a6a78', '#f3b8c8']],
-  beetle: [['#3a7a5a', '#245040', '#a0e0c0'], ['#b84a3a', '#7a2a22', '#2a2a2a'], ['#4a5ab8', '#2a3478', '#a0b0ff'], ['#c8a03a', '#8a6a22', '#fff0a0']],
-  snake: [['#6aa84a', '#3e6e2c', '#f0e08a'], ['#c87a3a', '#8a4e22', '#f5e0b0'], ['#7a6ac8', '#4e4290', '#f0d0ff'], ['#d0c070', '#9a8a40', '#5a3a2a']],
+  // [base, shade, accent]
+  cat: [['#e8a25a', '#b86e2e', '#fff1d6'], ['#8a8a96', '#5c5c68', '#f2f2f2'], ['#3a3440', '#24202a', '#f0e6d8'], ['#f3ece0', '#c9bfae', '#f0a0a8'],
+    ['#c98b4f', '#3a2c22', '#f7e8cf'], ['#f0e2c8', '#6a4a3a', '#7ab0e8'], ['#2c2830', '#f4f0ea', '#f6c64a'], ['#b0a08a', '#6e5e4a', '#e8e0d0'],
+    ['#e9c79a', '#c9873e', '#fff6e6'], ['#7a8aa0', '#4e5a70', '#e8f0ff']],
+  frog: [['#7fc35a', '#4e8a3a', '#f4e27a'], ['#5aa8c3', '#3a6e8a', '#f7f0d0'], ['#c3a25a', '#8a6e3a', '#f0e0b0'], ['#e07a5a', '#a04a3a', '#2a2a2a'],
+    ['#9ad04a', '#2e5a2a', '#ffe08a'], ['#b07ad0', '#6e4a8a', '#f7e0ff'], ['#4ac39a', '#2a7a5e', '#f0fff0']],
+  mouse: [['#b8a898', '#8a7a6a', '#f3b8b8'], ['#f2ece4', '#c8bfb4', '#f3a8b0'], ['#8a6a4e', '#5e4632', '#f0c0a0'], ['#9a9aa8', '#6a6a78', '#f3b8c8'],
+    ['#d8b07a', '#a8804a', '#f7d0c0'], ['#5a5058', '#3a343a', '#f0a0b0']],
+  beetle: [['#3a7a5a', '#245040', '#a0e0c0'], ['#b84a3a', '#7a2a22', '#2a2a2a'], ['#4a5ab8', '#2a3478', '#a0b0ff'], ['#c8a03a', '#8a6a22', '#fff0a0'],
+    ['#8a4ab8', '#542a7a', '#f0c0ff'], ['#e0803a', '#9a4a1a', '#2a2a2a'], ['#3aa8b8', '#1e6a78', '#e0ffff']],
+  snake: [['#6aa84a', '#3e6e2c', '#f0e08a'], ['#c87a3a', '#8a4e22', '#f5e0b0'], ['#7a6ac8', '#4e4290', '#f0d0ff'], ['#d0c070', '#9a8a40', '#5a3a2a'],
+    ['#d05a5a', '#8a2e2e', '#f7e8c0'], ['#4a8ac8', '#2a5a8a', '#f0f0f0']],
 };
 
 function hexToRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
@@ -152,6 +178,21 @@ function paletteSwaps(c, sp) {
   const sorted = [...cols.keys()].sort((a, b) => lum(a) - lum(b));
   // darkest = outline; of the rest, most common = base, darker of the others = shade, remaining = accent
   const outline = sorted[0];
+  let opaque = 0; for (const v of cols.values()) opaque += v;
+  // Some poses are drawn as a dark silhouette: the outline colour is also the body.
+  // Then the inner pixels of that colour become the coat and only the edge stays dark.
+  const silhouette = cols.get(outline) / opaque > 0.45;
+  const W = c.width, H = c.height;
+  const edge = (i) => {
+    const px = (i / 4) % W, py = Math.floor(i / 4 / W);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = px + dx, ny = py + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) return true;
+      const j = (ny * W + nx) * 4;
+      if (p[j + 3] <= 128 || ((p[j] << 16) | (p[j + 1] << 8) | p[j + 2]) !== outline) return true; // keeps detail lines
+    }
+    return false;
+  };
   const rest = sorted.slice(1).sort((a, b) => cols.get(b) - cols.get(a));
   const base = rest[0];
   const others = rest.slice(1).sort((a, b) => lum(a) - lum(b));
@@ -168,7 +209,8 @@ function paletteSwaps(c, sp) {
     for (let i = 0; i < p.length; i += 4) {
       q[i + 3] = p[i + 3];
       const k = (p[i] << 16) | (p[i + 1] << 8) | p[i + 2];
-      const m = k !== outline && map.get(k);
+      let m = k !== outline && map.get(k);
+      if (silhouette && k === outline && p[i + 3] > 128 && !edge(i)) m = hexToRgb(coat[0]);
       if (m) { q[i] = m[0]; q[i + 1] = m[1]; q[i + 2] = m[2]; } else { q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2]; }
     }
     vx.putImageData(nd, 0, 0);

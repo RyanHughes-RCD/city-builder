@@ -44,7 +44,7 @@ export class Game {
     if (dayKey(t) !== prevDay) this.newDay(prevDay, t, events);
     if (t - this.lastDerive > 10000) { this.boostsExpire(t); this.D = derive(this.s); this.applyExtras(); this.lastDerive = t; }
     this.R = rates(this.s, this.D, t, true);
-    this.weather = this.R.weather;
+    this.weather = this.debugWeather || this.R.weather;
     const snowing = this.weather === 'snow';
     this.snowCover = Math.max(0, Math.min(1, this.snowCover + (snowing ? 0.0005 : -0.0003)));
     if (this.s.snow === undefined) this.s.snow = 0;

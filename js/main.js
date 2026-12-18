@@ -74,7 +74,7 @@ function drawLand(r, g) {
 function devTools(g, ui, r) {
   const box = document.createElement('div');
   box.className = 'dev';
-  box.innerHTML = '<button data-a="coins">+coins</button><button data-a="mats">+mats</button><button data-a="hour">+1h</button><button data-a="day">+1d</button><button data-a="night">night</button><button data-a="lvl">+lvl</button>';
+  box.innerHTML = '<button data-a="coins">+coins</button><button data-a="mats">+mats</button><button data-a="hour">+1h</button><button data-a="day">+1d</button><button data-a="night">night</button><button data-a="lvl">+lvl</button><button data-a="wx">wx</button>';
   document.body.append(box);
   box.onclick = (e) => {
     const a = e.target.dataset.a;
@@ -83,6 +83,7 @@ function devTools(g, ui, r) {
     if (a === 'hour') g.timeOffset += 3600e3;
     if (a === 'day') g.timeOffset += 86400e3;
     if (a === 'night') g.debugDaylight = g.debugDaylight === 0 ? undefined : 0;
+    if (a === 'wx') { const L = ['sun', 'cloud', 'breeze', 'showers', 'rain', 'storm', 'fog', 'snow', 'rainbow', 'aurora', 'meteor', undefined]; g.debugWeather = L[(L.indexOf(g.debugWeather) + 1) % L.length]; ui.toast('Weather: ' + (g.debugWeather || 'real')); }
     if (a === 'lvl') g.s.best = 50 * (g.s.level + 1) ** 2;
     g.update(); ui.refresh();
   };
