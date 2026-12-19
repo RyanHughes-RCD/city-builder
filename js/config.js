@@ -68,6 +68,11 @@ export const STATS = {
   'general-store': { cost: { c: 500, l: 80 }, time: 70 * MIN, work: 3, coins: 360, input: { l: 24 } },
   'toy-shop': { cost: { c: 600, l: 90 }, time: 90 * MIN, work: 3, coins: 400 },
   'pizzeria': { cost: { c: 700, l: 100 }, time: 2 * HOUR, work: 4, coins: 480, input: { l: 36 }, smoke: true },
+  // early homes (added 2026-12-19)
+  'log-cabin': { cost: { c: 60, l: 20 }, time: 6 * MIN, res: 5, rent: 16 },
+  'garden-bungalow': { cost: { c: 90, l: 25 }, time: 12 * MIN, res: 5, rent: 20 },
+  'semi-detached-houses': { cost: { c: 250, l: 50 }, time: 40 * MIN, res: 8, rent: 40 },
+  'farmhouse': { cost: { c: 350, l: 70 }, time: 50 * MIN, res: 12, rent: 55 },
 
   'clapboard-duplex': { cost: { c: 400, l: 80 }, time: HOUR, res: 10, rent: 60 },
   'shop-top-flats': { cost: { c: 600, l: 80 }, time: 2 * HOUR, res: 6, rent: 30, work: 2, coins: 220, input: { l: 24 } },

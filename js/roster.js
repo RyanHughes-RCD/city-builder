@@ -97,6 +97,30 @@ export const ROSTER = [
   }
  },
  {
+  "id": "timber-frame-cottage",
+  "name": "Timber-Frame Cottage",
+  "base": "brick-cottage",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 1,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   1
+  ],
+  "notes": "Same as Brick Cottage",
+  "sprite": {
+   "w": 48,
+   "h": 48,
+   "bx": 4,
+   "by": 4,
+   "bw": 39,
+   "bh": 41
+  }
+ },
+ {
   "id": "corner-grocer",
   "name": "Corner Grocer",
   "base": "corner-grocer",
@@ -286,6 +310,54 @@ export const ROSTER = [
    "by": 2,
    "bw": 53,
    "bh": 54
+  }
+ },
+ {
+  "id": "log-cabin",
+  "name": "Log Cabin",
+  "base": "log-cabin",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 2,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   1
+  ],
+  "notes": "Early home",
+  "sprite": {
+   "w": 48,
+   "h": 48,
+   "bx": 3,
+   "by": 5,
+   "bw": 42,
+   "bh": 40
+  }
+ },
+ {
+  "id": "a-frame-cabin",
+  "name": "A-Frame Cabin",
+  "base": "log-cabin",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 2,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   1
+  ],
+  "notes": "Same as Log Cabin",
+  "sprite": {
+   "w": 48,
+   "h": 48,
+   "bx": 3,
+   "by": 4,
+   "bw": 42,
+   "bh": 41
   }
  },
  {
@@ -526,6 +598,54 @@ export const ROSTER = [
    "by": 5,
    "bw": 54,
    "bh": 51
+  }
+ },
+ {
+  "id": "garden-bungalow",
+  "name": "Garden Bungalow",
+  "base": "garden-bungalow",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 4,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   1
+  ],
+  "notes": "Early home",
+  "sprite": {
+   "w": 48,
+   "h": 48,
+   "bx": 3,
+   "by": 4,
+   "bw": 42,
+   "bh": 40
+  }
+ },
+ {
+  "id": "seaside-bungalow",
+  "name": "Seaside Bungalow",
+  "base": "garden-bungalow",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 4,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   1
+  ],
+  "notes": "Same as Garden Bungalow",
+  "sprite": {
+   "w": 48,
+   "h": 48,
+   "bx": 3,
+   "by": 5,
+   "bw": 41,
+   "bh": 41
   }
  },
  {
@@ -855,6 +975,54 @@ export const ROSTER = [
    2
   ],
   "notes": "Same as Toy Shop",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 8,
+   "bw": 53,
+   "bh": 48
+  }
+ },
+ {
+  "id": "farmhouse",
+  "name": "Farmhouse",
+  "base": "farmhouse",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 8,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Roomy early home",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 5,
+   "by": 6,
+   "bw": 55,
+   "bh": 50
+  }
+ },
+ {
+  "id": "stone-farmhouse",
+  "name": "Stone Farmhouse",
+  "base": "farmhouse",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 8,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as Farmhouse",
   "sprite": {
    "w": 64,
    "h": 64,
@@ -2278,6 +2446,54 @@ export const ROSTER = [
    "by": 4,
    "bw": 55,
    "bh": 52
+  }
+ },
+ {
+  "id": "semi-detached-houses",
+  "name": "Semi-detached Houses",
+  "base": "semi-detached-houses",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 7,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   2
+  ],
+  "notes": "Two homes, one wall",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 5,
+   "by": 8,
+   "bw": 56,
+   "bh": 48
+  }
+ },
+ {
+  "id": "painted-townhouses",
+  "name": "Painted Townhouses",
+  "base": "semi-detached-houses",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 7,
+  "type": "Home",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   2
+  ],
+  "notes": "Same as Semi-detached Houses",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 8,
+   "by": 12,
+   "bw": 48,
+   "bh": 39
   }
  },
  {
