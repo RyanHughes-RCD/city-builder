@@ -59,6 +59,15 @@ export const STATS = {
   'thatched-cottage': { cost: { c: 120, l: 25 }, time: 20 * MIN, res: 6, rent: 25 },
   'fishing-pier': { cost: { c: 400, l: 80 }, time: 2 * HOUR, happy: [5, 2], game: 'fishing' },
   'bakery': { cost: { c: 600, l: 100 }, time: 3 * HOUR, happy: [8, 2], game: 'bakery', req: ['tea-shop'], smoke: true },
+  // early income shops (added 2026-12-19 so the hamlet isn't all grocers and tea shops)
+  'newsstand': { cost: { c: 30 }, time: 2 * MIN, work: 1, coins: 45 },
+  'sweet-shop': { cost: { c: 100, l: 20 }, time: 8 * MIN, work: 2, coins: 120 },
+  'barber-shop': { cost: { c: 180, l: 30 }, time: 15 * MIN, work: 2, coins: 150 },
+  'pet-supply-shop': { cost: { c: 260, l: 50 }, time: 30 * MIN, work: 3, coins: 230 },
+  'diner': { cost: { c: 400, l: 70 }, time: 50 * MIN, work: 3, coins: 300, smoke: true },
+  'general-store': { cost: { c: 500, l: 80 }, time: 70 * MIN, work: 3, coins: 360, input: { l: 24 } },
+  'toy-shop': { cost: { c: 600, l: 90 }, time: 90 * MIN, work: 3, coins: 400 },
+  'pizzeria': { cost: { c: 700, l: 100 }, time: 2 * HOUR, work: 4, coins: 480, input: { l: 36 }, smoke: true },
 
   'clapboard-duplex': { cost: { c: 400, l: 80 }, time: HOUR, res: 10, rent: 60 },
   'shop-top-flats': { cost: { c: 600, l: 80 }, time: 2 * HOUR, res: 6, rent: 30, work: 2, coins: 220, input: { l: 24 } },

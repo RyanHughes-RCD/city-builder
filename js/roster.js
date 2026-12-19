@@ -145,6 +145,54 @@ export const ROSTER = [
   }
  },
  {
+  "id": "newsstand",
+  "name": "Newsstand",
+  "base": "newsstand",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 1,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   1
+  ],
+  "notes": "Tiny 1x1 starter shop",
+  "sprite": {
+   "w": 48,
+   "h": 48,
+   "bx": 4,
+   "by": 4,
+   "bw": 40,
+   "bh": 40
+  }
+ },
+ {
+  "id": "snack-kiosk",
+  "name": "Snack Kiosk",
+  "base": "newsstand",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 1,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   1,
+   1
+  ],
+  "notes": "Same as Newsstand",
+  "sprite": {
+   "w": 48,
+   "h": 48,
+   "bx": 4,
+   "by": 4,
+   "bw": 40,
+   "bh": 39
+  }
+ },
+ {
   "id": "lumber-mill",
   "name": "Lumber Mill",
   "base": "lumber-mill",
@@ -190,6 +238,54 @@ export const ROSTER = [
    "by": 8,
    "bw": 55,
    "bh": 48
+  }
+ },
+ {
+  "id": "sweet-shop",
+  "name": "Sweet Shop",
+  "base": "sweet-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 2,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Early income",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 4,
+   "bw": 53,
+   "bh": 52
+  }
+ },
+ {
+  "id": "cupcake-corner",
+  "name": "Cupcake Corner",
+  "base": "sweet-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 2,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as Sweet Shop",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 2,
+   "bw": 53,
+   "bh": 54
   }
  },
  {
@@ -289,6 +385,54 @@ export const ROSTER = [
   }
  },
  {
+  "id": "barber-shop",
+  "name": "Barber Shop",
+  "base": "barber-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 3,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Early income",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 7,
+   "by": 5,
+   "bw": 53,
+   "bh": 51
+  }
+ },
+ {
+  "id": "hair-salon",
+  "name": "Hair Salon",
+  "base": "barber-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 3,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as Barber Shop",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 5,
+   "by": 8,
+   "bw": 55,
+   "bh": 48
+  }
+ },
+ {
   "id": "dice-workshop",
   "name": "Dice Workshop",
   "base": "dice-workshop",
@@ -327,6 +471,54 @@ export const ROSTER = [
    2
   ],
   "notes": "Same as Dice Workshop, including the daily d20 roll",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 5,
+   "by": 5,
+   "bw": 54,
+   "bh": 51
+  }
+ },
+ {
+  "id": "pet-supply-shop",
+  "name": "Pet Supply Shop",
+  "base": "pet-supply-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 4,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Early income",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 5,
+   "by": 5,
+   "bw": 55,
+   "bh": 51
+  }
+ },
+ {
+  "id": "aquarium-shop",
+  "name": "Aquarium Shop",
+  "base": "pet-supply-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 4,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as Pet Supply Shop",
   "sprite": {
    "w": 64,
    "h": 64,
@@ -481,6 +673,54 @@ export const ROSTER = [
   }
  },
  {
+  "id": "diner",
+  "name": "Diner",
+  "base": "diner",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 6,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Early income; kitchen smoke",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 4,
+   "by": 9,
+   "bw": 57,
+   "bh": 46
+  }
+ },
+ {
+  "id": "noodle-bar",
+  "name": "Noodle Bar",
+  "base": "diner",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 6,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as Diner",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 5,
+   "bw": 53,
+   "bh": 51
+  }
+ },
+ {
   "id": "bakery",
   "name": "Bakery",
   "base": "bakery",
@@ -526,6 +766,150 @@ export const ROSTER = [
    "by": 3,
    "bw": 51,
    "bh": 53
+  }
+ },
+ {
+  "id": "general-store",
+  "name": "General Store",
+  "base": "general-store",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 7,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Early income",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 5,
+   "bw": 54,
+   "bh": 51
+  }
+ },
+ {
+  "id": "hardware-store",
+  "name": "Hardware Store",
+  "base": "general-store",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 7,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as General Store",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 5,
+   "by": 4,
+   "bw": 55,
+   "bh": 52
+  }
+ },
+ {
+  "id": "toy-shop",
+  "name": "Toy Shop",
+  "base": "toy-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 8,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Early income",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 5,
+   "by": 5,
+   "bw": 54,
+   "bh": 51
+  }
+ },
+ {
+  "id": "kite-shop",
+  "name": "Kite Shop",
+  "base": "toy-shop",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 8,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as Toy Shop",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 8,
+   "bw": 53,
+   "bh": 48
+  }
+ },
+ {
+  "id": "pizzeria",
+  "name": "Pizzeria",
+  "base": "pizzeria",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 9,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Wood-fired oven; early income",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 4,
+   "bw": 53,
+   "bh": 52
+  }
+ },
+ {
+  "id": "bistro",
+  "name": "Bistro",
+  "base": "pizzeria",
+  "altLook": false,
+  "tier": "Hamlet",
+  "minLevel": 9,
+  "type": "Shop",
+  "source": "Progression",
+  "rarity": "",
+  "size": [
+   2,
+   2
+  ],
+  "notes": "Same as Pizzeria",
+  "sprite": {
+   "w": 64,
+   "h": 64,
+   "bx": 6,
+   "by": 2,
+   "bw": 51,
+   "bh": 55
   }
  },
  {
@@ -1196,7 +1580,7 @@ export const ROSTER = [
    "h": 64,
    "bx": 6,
    "by": 5,
-   "bw": 54,
+   "bw": 53,
    "bh": 51
   }
  },
@@ -1891,9 +2275,9 @@ export const ROSTER = [
    "w": 64,
    "h": 64,
    "bx": 5,
-   "by": 8,
-   "bw": 54,
-   "bh": 48
+   "by": 4,
+   "bw": 55,
+   "bh": 52
   }
  },
  {
