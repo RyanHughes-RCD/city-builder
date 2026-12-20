@@ -275,7 +275,7 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     // sky / out-of-world background
-    const bgDay = [74, 120, 64], bgNight = [22, 30, 48];
+    const bgDay = [74, 120, 64], bgNight = [30, 38, 60];
     const mix = (a, b) => a.map((v, i) => Math.round(v * day + b[i] * night));
     ctx.fillStyle = `rgb(${mix(bgDay, bgNight).join(',')})`;
     ctx.fillRect(0, 0, this.cv.width, this.cv.height);
@@ -291,7 +291,7 @@ export class Renderer {
     if (g.snowCover > 0.01) { ctx.globalAlpha = 0.55 * g.snowCover; ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = '#c8d4e8'; ctx.fillRect(0, 0, WORLD_W, WORLD_H); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     if (night > 0.01) {
       ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = night;
-      ctx.fillStyle = 'rgb(77,87,148)'; ctx.fillRect(-2000, -2000, WORLD_W + 4000, WORLD_H + 4000);
+      ctx.fillStyle = 'rgb(104,114,170)'; ctx.fillRect(-2000, -2000, WORLD_W + 4000, WORLD_H + 4000);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
     if (g.view === 'happy') this.drawHappyView(ctx);
@@ -307,7 +307,8 @@ export class Renderer {
     for (const r of g.residents.walkers) list.push({ d: r.x + r.y - 0.5, r });
     if (g.ghost) list.push({ d: g.ghost.x + g.ghost.w + g.ghost.y + g.ghost.h - 2 + 0.05, ghost: g.ghost });
     list.sort((a, b) => a.d - b.d);
-    const lamps = [];
+    const lamps = [], shafts = [];
+    this.shafts = shafts;
     for (const it of list) {
       if (it.o) this.drawObject(ctx, it.o, t, night, lamps);
       else if (it.r) this.drawResident(ctx, it.r, night);
@@ -323,6 +324,17 @@ export class Renderer {
         const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
         gr.addColorStop(0, `rgba(255,200,110,${0.35 * a * night})`); gr.addColorStop(1, 'rgba(255,200,110,0)');
         ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      // small shafts of window light spilling down the wall onto the ground
+      for (const [x, y, w, dir, a] of shafts) {
+        const len = 5, sp = 1;
+        const gr = ctx.createLinearGradient(x, y, x + dir * 3, y + len);
+        gr.addColorStop(0, `rgba(255,214,130,${0.26 * a * night})`); gr.addColorStop(1, 'rgba(255,214,130,0)');
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y);
+        ctx.lineTo(x + w / 2 + sp + dir * 3, y + len); ctx.lineTo(x - w / 2 - sp + dir * 3, y + len);
+        ctx.closePath(); ctx.fill();
       }
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -431,7 +443,14 @@ export class Renderer {
         if (on && night > 0.3) {
           // a soft glow from a couple of windows
           const L = im.lights;
-          if (L.length) { const a = L[(o.seed) % L.length]; lamps.push([mx(x + a[0] * sc), y + a[1] * sc, 10, 0.6]); }
+          if (L.length) {
+            const a = L[(o.seed) % L.length]; lamps.push([mx(x + a[0] * sc), y + a[1] * sc, 10, 0.6]);
+            const mid0 = m.bx + m.bw / 2;
+            for (const [wx, wy, ww] of im.wins) {
+              const dir = (wx < mid0 ? -1 : 1) * (o.mir ? -1 : 1);
+              this.shafts.push([mx(x + wx * sc), y + wy * sc, Math.max(1, ww * sc), dir, 1]);
+            }
+          }
           else { const m = BY_ID[o.type].sprite; lamps.push([x + (m.bx + m.bw / 2) * sc, y + (m.by + m.bh * 0.7) * sc, 14, 0.7]); } // no windows found: a warm glow from inside
         }
       }

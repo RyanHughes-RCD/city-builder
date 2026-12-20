@@ -1,12 +1,13 @@
 // Sprite loading plus derived variants: night (dark), night-with-lit-windows, ghost tints and
 // resident palette swaps.
 import { ROSTER } from './roster.js';
+import { WINDOWS } from './windows.js';
 
 export const IMG = {}; // id -> { img (canvas), dark, lit, lights:[[x,y]], top:[x,y] }
 // which resident sprites are drawn looking left (the rest face right or straight at us)
 const FACES_LEFT = new Set(['cat-1', 'cat-2', 'cat-3', 'cat-4', 'mouse-1', 'mouse-2', 'mouse-3', 'snake-1', 'snake-2', 'duck-1', 'mallard-1']);
 export const RESIDENTS = []; // { species, n, canvas, variants: [] }
-const NIGHT = [0.30, 0.34, 0.58];
+const NIGHT = [0.42, 0.46, 0.68]; // night tint for sprites (kept fairly bright so the town stays readable)
 
 function toCanvas(img) {
   const c = document.createElement('canvas');
@@ -48,9 +49,16 @@ function findWindows(c) {
     const r = p[i], g = p[i + 1], b = p[i + 2], a = p[i + 3];
     if (a < 200) return false;
     if (b > r + 25 && b >= g - 10 && b > 60 && b < 235) return true;
+    if (r > 175 && g > 175 && b > 190 && b >= r && b - r < 60) return true; // pale lavender / frosted glass
     if (r > 170 && g > 130 && b < 110 && r - b > 90) return true;
     return false;
   };
+  // the sprite's footprint: windows sit on walls, so nothing on the ground in front (crates, fruit,
+  // steps, signs) counts. The ground diamond's lower edges run from the side corners to the bottom tip.
+  let sx0 = W, sx1 = -1, sy1 = -1, sy0 = H;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 200) { sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy1 = Math.max(sy1, y); sy0 = Math.min(sy0, y); }
+  const bw = sx1 - sx0 + 1, midX = (sx0 + sx1) / 2;
+  const ground = (x, y) => y > sy1 - (bw / 4) * (Math.abs(x - midX) / (bw / 2)) - 7;
   const seen = new Uint8Array(W * H);
   const out = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -81,6 +89,8 @@ function findWindows(c) {
       }
     }
     if (!(comp.length >= 2 && comp.length <= 16 && w <= 4 && h <= 6 && h >= w - 1 && enclosed)) continue;
+    if (ground(x0 + w / 2, y1)) continue;
+    if (y0 < sy0 + (sy1 - sy0) * 0.12) continue; // roof ridges and chimney tops
     // Roof texture (slate, thatch) makes small bright patches that look like glass. A real window
     // sits in a frame or wall of a different colour, so reject patches whose surroundings share their hue.
     const inComp = new Set(comp);
@@ -141,15 +151,34 @@ function fixedWindows(c, rects) {
   return out;
 }
 
+// Group lit pixels into windows: [centre x, bottom y, width], largest first. Used for light shafts.
+function windowGroups(lights) {
+  const key = new Set(lights.map(([x, y]) => x * 256 + y)), seen = new Set(), out = [];
+  for (const [x, y] of lights) {
+    const k0 = x * 256 + y;
+    if (seen.has(k0)) continue;
+    const st = [k0]; seen.add(k0);
+    let x0 = x, x1 = x, y1 = y, n = 0;
+    while (st.length) {
+      const k = st.pop(), qx = k >> 8, qy = k & 255; n++;
+      x0 = Math.min(x0, qx); x1 = Math.max(x1, qx); y1 = Math.max(y1, qy);
+      for (const d of [256, -256, 1, -1]) { const m = k + d; if (key.has(m) && !seen.has(m)) { seen.add(m); st.push(m); } }
+    }
+    if (n >= 2) out.push([(x0 + x1 + 1) / 2, y1 + 1, x1 - x0 + 1, n]);
+  }
+  return out.sort((a, b) => b[3] - a[3]).slice(0, 3);
+}
+
 export async function loadAll(onProgress) {
   const ids = ROSTER.map((b) => b.id);
   let done = 0;
   await Promise.all(ids.map(async (id) => {
     const img = await loadImage('assets/buildings/' + id + '.png');
     const c = toCanvas(img);
-    const lights = WINDOW_FIX[id] ? fixedWindows(c, WINDOW_FIX[id]) : findWindows(c);
+    const lights = WINDOWS[id] ? WINDOWS[id].map((v) => [v >> 8, v & 255])
+      : WINDOW_FIX[id] ? fixedWindows(c, WINDOW_FIX[id]) : findWindows(c);
     const dark = darken(c);
-    IMG[id] = { img: c, dark, lit: litVersion(dark, lights), lights, top: findTop(c) };
+    IMG[id] = { img: c, dark, lit: litVersion(dark, lights), lights, wins: windowGroups(lights), top: findTop(c) };
     onProgress && onProgress(++done / (ids.length + 21));
   }));
   const species = ['cat', 'frog', 'mouse', 'beetle', 'snake', 'duck', 'mallard'];
