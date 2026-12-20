@@ -48,7 +48,7 @@ export class Renderer {
   // smallest zoom that still keeps the screen inside the drawn world, and lets every map corner be seen
   minZoom() {
     const span = 2 * PAD + MAP - 0.5;
-    return Math.max(1, (this.W / 32 + this.H / 16) / span, this.H / (PAD * TW - 8), this.W / (PAD * 4 * TW - 16));
+    return Math.max(0.5, (this.W / 32 + this.H / 16) / span);
   }
   // keep all four screen corners inside the diamond of drawn tiles
   clampCam() {

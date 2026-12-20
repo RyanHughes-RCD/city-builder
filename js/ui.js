@@ -108,7 +108,7 @@ export class UI {
     let text = '';
     const th = townHall(s);
     if (!th) text = 'Welcome! Tap a spot for your Town Hall, then press ✔.';
-    else if (!Object.keys(s.roads).length) text = 'Lay a road from the Town Hall. Tap 🛤️ Roads and drag along the grass.';
+    else if (!Object.keys(s.roads).length) text = 'Lay a road from the Town Hall. Tap 🛤️ Roads, pick Footpath, then drag along the grass.';
     else if (!s.objects.some((o) => o.kind === 'b' && isHome(o.type))) text = 'Build a cottage next to the road so residents can move in. Tap 🏠 Build.';
     else if (!s.objects.some((o) => o.kind === 'b' && BY_ID[o.type].type === 'Shop')) text = 'Residents need work. Build a Corner Grocer by the road.';
     else if (!s.objects.some((o) => o.kind === 'b' && statsOf(o.type).make)) text = 'Build a Lumber Mill (level 2) to keep timber coming in.';
@@ -127,8 +127,27 @@ export class UI {
     const body = el('div', { class: 'sheet-body' });
     sh.innerHTML = '';
     sh.append(el('div', { class: 'sheet-head' }, el('h2', {}, title), el('button', { class: 'x', onclick: () => this.closeSheet() }, '✕')), body);
-    this.sheet = { title, live: !!opts.live, render: () => { const keep = body.scrollTop, keepX = body.querySelector('.cards')?.scrollLeft; body.innerHTML = ''; render(body); body.scrollTop = keep; if (keepX) { const c = body.querySelector('.cards'); if (c) c.scrollLeft = keepX; } } };
-    this.sheet.render();
+    // Live sheets refresh twice a second. Rebuilding the DOM mid-swipe kills momentum scrolling, so build
+    // the new content off-screen, keep the old nodes when nothing changed, and wait while a finger is down
+    // or the list is still gliding.
+    let touchT = 0;
+    const poke = () => { touchT = performance.now(); };
+    for (const ev of ['touchstart', 'touchmove', 'pointerdown', 'wheel']) body.addEventListener(ev, poke, { passive: true });
+    body.addEventListener('scroll', poke, { passive: true, capture: true });
+    body.addEventListener('click', () => { touchT = 0; }, true); // a tap isn't a scroll: let its result show at once
+    let lastHTML = null;
+    this.sheet = { title, live: !!opts.live, render: (force) => {
+      if (!force && performance.now() - touchT < 900) return;
+      const tmp = document.createElement('div'); render(tmp);
+      const html = tmp.innerHTML;
+      if (!force && html === lastHTML) return;
+      lastHTML = html;
+      const keep = body.scrollTop, keepX = [...body.querySelectorAll('.cards, .tabs')].map((c) => c.scrollLeft);
+      body.replaceChildren(...tmp.childNodes);
+      body.scrollTop = keep;
+      body.querySelectorAll('.cards, .tabs').forEach((c, i) => { if (keepX[i]) c.scrollLeft = keepX[i]; });
+    } };
+    this.sheet.render(true);
   }
   closeSheet() { $('#sheet').classList.add('hidden'); this.sheet = null; this.g.selected = null; }
 
@@ -141,7 +160,7 @@ export class UI {
     this.openSheet('Build', (body) => {
       const c = g.crews();
       body.append(el('div', { class: 'sub' }, `Build crews: ${c.max - c.used} free of ${c.max}`));
-      const tabs = el('div', { class: 'tabs' }, tiers.map((t) => el('button', { class: 'tab' + (t === this.buildTab ? ' on' : ''), onclick: () => { this.buildTab = t; this.sheet.render(); } }, t)));
+      const tabs = el('div', { class: 'tabs' }, tiers.map((t) => el('button', { class: 'tab' + (t === this.buildTab ? ' on' : ''), onclick: () => { this.buildTab = t; this.sheet.render(true); } }, t)));
       body.append(tabs);
       const list = BASES.filter((b) => this.buildTab === 'Blueprints' ? b.source === 'Blueprint' : b.tier === this.buildTab && b.base !== 'town-hall');
       const cards = el('div', { class: 'cards' });
@@ -263,6 +282,7 @@ export class UI {
     this.closeSheet();
     this.mode = 'road';
     this.g.view = 'roads';
+    this.roadPicked = false; this.erase = false; // nothing picked: dragging just moves the map
     this.showRoadBar();
   }
   showRoadBar() {
@@ -271,12 +291,12 @@ export class UI {
     mb.classList.remove('hidden');
     const types = ROAD_ORDER.map((k) => {
       const ok = g.roadAvailable(k);
-      return el('button', { class: 'rt' + (this.roadType === k && !this.erase ? ' on' : '') + (ok ? '' : ' locked'), onclick: () => { if (!ok) { this.toast(ROADS[k].name + ' unlocks at level ' + ROADS[k].level); return; } this.roadType = k; this.erase = false; this.showRoadBar(); } },
+      return el('button', { class: 'rt' + (this.roadPicked && this.roadType === k && !this.erase ? ' on' : '') + (ok ? '' : ' locked'), onclick: () => { if (!ok) { this.toast(ROADS[k].name + ' unlocks at level ' + ROADS[k].level); return; } const again = this.roadPicked && this.roadType === k && !this.erase; this.roadType = k; this.erase = false; this.roadPicked = !again; this.showRoadBar(); } },
         el('b', {}, ROADS[k].name), el('small', {}, ok ? costText(ROADS[k].cost, 1) + (ROADS[k].bonus ? ` · +${ROADS[k].bonus * 100}%` : '') : 'Lv ' + ROADS[k].level));
     });
     mb.append(
-      el('div', { class: 'mb-info' }, el('b', {}, this.erase ? 'Erasing roads (free)' : 'Drag to lay ' + ROADS[this.roadType].name.toLowerCase()), el('small', {}, 'Two fingers to move the map · green = connected · over the river it builds a bridge (' + costText(BRIDGE.cost, 1) + ')')),
-      el('div', { class: 'roadtypes' }, types, el('button', { class: 'rt' + (this.erase ? ' on' : ''), onclick: () => { this.erase = !this.erase; this.showRoadBar(); } }, el('b', {}, '🧽'), el('small', {}, 'Erase'))),
+      el('div', { class: 'mb-info' }, el('b', {}, this.erase ? 'Drag to erase roads (free)' : this.roadPicked ? 'Drag to lay ' + ROADS[this.roadType].name.toLowerCase() : 'Pick a road to start drawing'), el('small', {}, (this.roadPicked || this.erase ? 'Two fingers to move the map · tap the road again to stop drawing' : 'Drag to move the map') + ' · green = connected · over the river it builds a bridge (' + costText(BRIDGE.cost, 1) + ')')),
+      el('div', { class: 'roadtypes' }, types, el('button', { class: 'rt' + (this.erase ? ' on' : ''), onclick: () => { this.erase = !this.erase; this.roadPicked = false; this.showRoadBar(); } }, el('b', {}, '🧽'), el('small', {}, 'Erase'))),
       el('div', { class: 'mb-btns' }, el('button', { class: 'btn yes', onclick: () => this.exitRoadMode() }, 'Done')),
     );
   }
@@ -360,7 +380,7 @@ export class UI {
       if (o.till >= 1 && !isHall) btns.append(el('button', { class: 'btn yes', onclick: () => { const v = g.collect(o); this.floatText('+' + fmt(v) + ' 🪙'); this.refresh(); } }, `🪙 Collect ${fmt(o.till)}`));
       if (st.game && o.st === 'done') btns.append(el('button', { class: 'btn' + (g.gameReady(o) ? ' yes' : ''), onclick: () => { if (g.gameReady(o)) { this.closeSheet(); playGame(g, this, o); } else this.toast(st.game === 'stars' || st.game === 'lighthouse' ? 'Come back at night' : 'No plays left today'); } }, '🎲 Play'));
       if (isHall && g.s.level >= 30 && !g.s.objects.some((x) => x.kind === 'b' && BY_ID[x.type].base === 'city-hall')) btns.append(el('button', { class: 'btn', onclick: () => { this.closeSheet(); this.startPlace('b', 'city-hall'); } }, '🏛️ Upgrade to City Hall'));
-      if (LOOKS[b.base].length > 1) btns.append(el('button', { class: 'btn', onclick: () => { g.switchLook(o); this.sheet.render(); } }, '🎨 Look'));
+      if (LOOKS[b.base].length > 1) btns.append(el('button', { class: 'btn', onclick: () => { g.switchLook(o); this.sheet.render(true); } }, '🎨 Look'));
       btns.append(el('button', { class: 'btn', onclick: () => { this.closeSheet(); this.startPlace('b', o.type, o); } }, '↔ Move'));
       if (!isHall) btns.append(el('button', { class: 'btn no', onclick: () => this.confirm(o.st === 'build' ? 'Cancel this construction? You get everything back.' : `Demolish the ${b.name}? You get half the cost back.`, () => { g.remove(o); this.closeSheet(); this.r.groundDirty = true; }) }, o.st === 'build' ? 'Cancel' : 'Demolish'));
       body.append(btns);
@@ -408,7 +428,7 @@ export class UI {
         else if (tb.start) {
           const p = (t - tb.start) / (tb.end - tb.start);
           action = el('div', { class: 'tprog' }, el('div', { class: 'pbar' }, el('i', { style: `width:${(p * 100).toFixed(1)}%` })), el('small', {}, fmtTime((tb.end - t) / 1000) + ' left'));
-        } else action = el('button', { class: 'btn' + (busy ? ' dim' : ''), onclick: () => { if (!g.startUnroll(i)) this.toast('Another tube is unrolling'); this.sheet.render(); } }, `Unroll · ${fmtTime(T.time)}`);
+        } else action = el('button', { class: 'btn' + (busy ? ' dim' : ''), onclick: () => { if (!g.startUnroll(i)) this.toast('Another tube is unrolling'); this.sheet.render(true); } }, `Unroll · ${fmtTime(T.time)}`);
         const odds = Object.entries(T.odds).filter(([, v]) => v).map(([k, v]) => `${k[0].toUpperCase() + k.slice(1)} ${v}%`).join(' · ');
         body.append(el('div', { class: 'tube ' + tb.q }, el('div', { class: 'ticon' }, '📜'), el('div', { class: 'tinfo' }, el('b', {}, T.name), el('small', {}, odds)), action));
       });
@@ -471,8 +491,8 @@ export class UI {
       ];
       body.append(el('table', { class: 'stats' }, rows.map(([a, v]) => el('tr', {}, el('th', {}, a), el('td', {}, v)))));
       body.append(el('div', { class: 'row-btns' },
-        el('button', { class: 'btn' + (g.view === 'happy' ? ' yes' : ''), onclick: () => { g.view = g.view === 'happy' ? null : 'happy'; this.sheet.render(); } }, '😊 Happiness view'),
-        el('button', { class: 'btn' + (g.view === 'roads' ? ' yes' : ''), onclick: () => { g.view = g.view === 'roads' ? null : 'roads'; this.sheet.render(); } }, '🛤️ Road view'),
+        el('button', { class: 'btn' + (g.view === 'happy' ? ' yes' : ''), onclick: () => { g.view = g.view === 'happy' ? null : 'happy'; this.sheet.render(true); } }, '😊 Happiness view'),
+        el('button', { class: 'btn' + (g.view === 'roads' ? ' yes' : ''), onclick: () => { g.view = g.view === 'roads' ? null : 'roads'; this.sheet.render(true); } }, '🛤️ Road view'),
         el('button', { class: 'btn', onclick: () => this.openWeather() }, '🌦️ Weather'),
       ));
       body.append(el('p', { class: 'note' }, 'Your level comes from your best day of income from shops, rent and the Town Hall. Minigame winnings never count. Saved on this device automatically.'));

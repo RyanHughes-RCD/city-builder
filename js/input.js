@@ -25,7 +25,7 @@ export function setupInput(cv, g, r, ui) {
     if (pts.size === 1) {
       start = { p: pos(e), cam: { ...r.cam }, t: performance.now() };
       moved = false;
-      painting = ui.mode === 'road';
+      painting = ui.mode === 'road' && (ui.roadPicked || ui.erase);
       lastPaint = null;
       if (painting) paint(pos(e));
     } else if (pts.size === 2) {
@@ -43,7 +43,7 @@ export function setupInput(cv, g, r, ui) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const z = Math.max(1, Math.min(6, pinch.z * d / pinch.d));
+      const z = Math.max(0.5, Math.min(6, pinch.z * d / pinch.d));
       // keep the world point under the pinch midpoint fixed
       const wx = (pinch.mid[0] - r.W / 2) / pinch.z + pinch.cam.x, wy = (pinch.mid[1] - r.H / 2) / pinch.z + pinch.cam.y;
       r.cam.z = z;
@@ -82,7 +82,7 @@ export function setupInput(cv, g, r, ui) {
     e.preventDefault();
     const p = pos(e);
     const wx = (p[0] - r.W / 2) / r.cam.z + r.cam.x, wy = (p[1] - r.H / 2) / r.cam.z + r.cam.y;
-    r.cam.z = Math.max(1, Math.min(6, r.cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    r.cam.z = Math.max(0.5, Math.min(6, r.cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
     r.cam.x = wx - (p[0] - r.W / 2) / r.cam.z; r.cam.y = wy - (p[1] - r.H / 2) / r.cam.z;
     r.clampCam();
   }, { passive: false });

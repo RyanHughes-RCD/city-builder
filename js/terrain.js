@@ -4,7 +4,7 @@ import { MAP } from './config.js';
 import { mulberry32 } from './util.js';
 
 export const LAND = 0, RIVER = 1, SEA = 2, SAND = 3;
-export const PAD = 20; // sea keeps going past the edge of the map
+export const PAD = 26; // sea keeps going past the edge of the map
 
 let cache = { seed: null };
 

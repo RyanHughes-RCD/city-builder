@@ -60,8 +60,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; touch-action: pan-x; }
 .tab { padding: 5px 10px; border-radius: 10px; background: var(--paper2); border: 2px solid var(--ink); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .tab.on { background: var(--gold); }
-.cards { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; touch-action: pan-x; scroll-snap-type: x proximity; }
-.card { flex: 0 0 148px; scroll-snap-align: start; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 8px 8px; text-align: left; box-shadow: 0 3px 0 rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 2px; }
+.cards { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; touch-action: pan-x; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.card { flex: 0 0 148px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 8px 8px; text-align: left; box-shadow: 0 3px 0 rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 2px; }
 .card.small { flex-basis: 118px; }
 .card:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
 .card.locked { background: #ece4d6; }
