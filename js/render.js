@@ -472,7 +472,7 @@ export class Renderer {
     if (r.flip) { ctx.translate(Math.round(sx), 0); ctx.scale(-1, 1); dx = -8; }
     const dy = Math.round(sy) - 15 - bob;
     ctx.drawImage(R.variants[r.coat], dx, dy, 16, 16);
-    if (night > 0.01) { ctx.globalAlpha = night; ctx.drawImage(R.variantsDark[r.coat], dx, dy, 16, 16); }
+    if (night > 0.01) { ctx.globalAlpha = night * 0.5; ctx.drawImage(R.variantsDark[r.coat], dx, dy, 16, 16); } // half strength: residents stay visible at night
     ctx.restore();
   }
 
