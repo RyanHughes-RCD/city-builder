@@ -455,19 +455,24 @@ export class Renderer {
         const p = Math.max(0, Math.min(1, (t - o.start) / (o.end - o.start)));
         ctx.globalAlpha = 1 - p * 0.7;
       }
-      ctx.drawImage(night > 0.5 ? im.dark : im.img, x, y, w, h);
+      const a0 = ctx.globalAlpha;
+      ctx.drawImage(im.img, x, y, w, h);
+      if (night > 0.01 && im.dark) { ctx.globalAlpha = a0 * night; ctx.drawImage(im.dark, x, y, w, h); }
       ctx.globalAlpha = 1;
     }
   }
 
   drawResident(ctx, r, night) {
     const R = RESIDENTS[r.sprite];
-    const c = night > 0.5 ? R.variantsDark[r.coat] : R.variants[r.coat];
+    // fade into the night version gradually, like the buildings, so evening residents aren't suddenly dark
     const [sx, sy] = iso(r.x, r.y);
     const bob = r.moving ? Math.round(Math.abs(Math.sin(r.phase * 8))) : 0;
     ctx.save();
-    if (r.flip) { ctx.translate(Math.round(sx), 0); ctx.scale(-1, 1); ctx.drawImage(c, -8, Math.round(sy) - 15 - bob, 16, 16); }
-    else ctx.drawImage(c, Math.round(sx) - 8, Math.round(sy) - 15 - bob, 16, 16);
+    let dx = Math.round(sx) - 8;
+    if (r.flip) { ctx.translate(Math.round(sx), 0); ctx.scale(-1, 1); dx = -8; }
+    const dy = Math.round(sy) - 15 - bob;
+    ctx.drawImage(R.variants[r.coat], dx, dy, 16, 16);
+    if (night > 0.01) { ctx.globalAlpha = night; ctx.drawImage(R.variantsDark[r.coat], dx, dy, 16, 16); }
     ctx.restore();
   }
 
