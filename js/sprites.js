@@ -126,13 +126,28 @@ function litVersion(dark, lights) {
   return d;
 }
 
+// Hand fixes where the window finder gets it wrong. [] = no lit windows (the building gets a warm
+// glow instead); rects = [x, y, w, h] areas whose pale glass pixels light up.
+const WINDOW_FIX = {
+  'storehouse': [], 'dice-workshop': [], 'meeple-carver': [],
+  'woodshed-barn': [[40, 23, 5, 6], [14, 28, 5, 7], [22, 33, 6, 7]],
+};
+function fixedWindows(c, rects) {
+  const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, out = [];
+  for (const [rx, ry, rw, rh] of rects) for (let y = ry; y < ry + rh; y++) for (let x = rx; x < rx + rw; x++) {
+    const i = (y * c.width + x) * 4;
+    if (p[i + 3] > 200 && p[i] + p[i + 1] + p[i + 2] > 420 && p[i + 2] >= p[i]) out.push([x, y]);
+  }
+  return out;
+}
+
 export async function loadAll(onProgress) {
   const ids = ROSTER.map((b) => b.id);
   let done = 0;
   await Promise.all(ids.map(async (id) => {
     const img = await loadImage('assets/buildings/' + id + '.png');
     const c = toCanvas(img);
-    const lights = findWindows(c);
+    const lights = WINDOW_FIX[id] ? fixedWindows(c, WINDOW_FIX[id]) : findWindows(c);
     const dark = darken(c);
     IMG[id] = { img: c, dark, lit: litVersion(dark, lights), lights, top: findTop(c) };
     onProgress && onProgress(++done / (ids.length + 19));
