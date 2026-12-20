@@ -401,12 +401,15 @@ export class Renderer {
       const im = IMG[o.type];
       const [x, y, m, sc] = this.spritePos(o);
       const W = m.w * sc, H = m.h * sc;
+      // mirrored buildings flip around the middle of the sprite
+      const mid = x + (m.bx + m.bw / 2) * sc, mx = (px) => (o.mir ? 2 * mid - px : px);
+      const draw = (I) => { if (!o.mir) { ctx.drawImage(I, x, y, W, H); return; } ctx.save(); ctx.translate(2 * mid, 0); ctx.scale(-1, 1); ctx.drawImage(I, x, y, W, H); ctx.restore(); };
       if (o.st === 'build') {
         // dirt plot + translucent sprite + scaffold
         for (let j = o.y; j < o.y + o.h; j++) for (let i = o.x; i < o.x + o.w; i++) this.tile(ctx, i, j, night > 0.5 ? '#4a3c30' : '#a8865a');
         const total = o.end - o.start, p = Math.max(0, Math.min(1, (t - o.start) / total));
         ctx.globalAlpha = 0.25 + 0.35 * p;
-        ctx.drawImage(night > 0.5 ? im.dark : im.img, x, y, W, H);
+        draw(night > 0.5 ? im.dark : im.img);
         ctx.globalAlpha = 1;
         // scaffold poles
         const [lx, ly] = iso(o.x, o.y + o.h), [rx, ry] = iso(o.x + o.w, o.y), [bx, by] = iso(o.x + o.w, o.y + o.h);
@@ -419,16 +422,16 @@ export class Renderer {
       }
       const p = g.R && g.R.per.get(o.id);
       const conn = p ? p.conn : false;
-      ctx.drawImage(im.img, x, y, W, H);
+      draw(im.img);
       if (night > 0.01) {
         const on = conn && this.lightsOn(o, t);
         ctx.globalAlpha = night;
-        ctx.drawImage(on ? im.lit : im.dark, x, y, W, H);
+        draw(on ? im.lit : im.dark);
         ctx.globalAlpha = 1;
         if (on && night > 0.3) {
           // a soft glow from a couple of windows
           const L = im.lights;
-          if (L.length) { const a = L[(o.seed) % L.length]; lamps.push([x + a[0] * sc, y + a[1] * sc, 10, 0.6]); }
+          if (L.length) { const a = L[(o.seed) % L.length]; lamps.push([mx(x + a[0] * sc), y + a[1] * sc, 10, 0.6]); }
           else { const m = BY_ID[o.type].sprite; lamps.push([x + (m.bx + m.bw / 2) * sc, y + (m.by + m.bh * 0.7) * sc, 14, 0.7]); } // no windows found: a warm glow from inside
         }
       }
@@ -436,7 +439,7 @@ export class Renderer {
       const st = statsOf(o.type);
       if (conn && (isHome(o.type) || st.smoke) && Math.random() < 0.012 * (g.weather === 'snow' ? 1.6 : 1)) {
         const tp = im.top;
-        this.particles.push({ x: x + tp[0] * sc, y: y + tp[1] * sc - 1, vx: 0, vy: -4, life: 0, max: 3 + Math.random() * 2, r: 1.5 });
+        this.particles.push({ x: mx(x + tp[0] * sc), y: y + tp[1] * sc - 1, vx: 0, vy: -4, life: 0, max: 3 + Math.random() * 2, r: 1.5 });
       }
     } else if (o.kind === 'd') {
       const im = DECO_IMG[o.type];
@@ -492,7 +495,10 @@ export class Renderer {
     ctx.globalAlpha = 0.85;
     if (gh.kind === 'b') {
       const [x, y, m, sc] = this.spritePos(gh);
+      const mid = x + (m.bx + m.bw / 2) * sc;
+      ctx.save(); if (gh.mir) { ctx.translate(2 * mid, 0); ctx.scale(-1, 1); }
       ctx.drawImage(IMG[gh.type].img, x, y, m.w * sc, m.h * sc);
+      ctx.restore(); ctx.globalAlpha = 0.85;
     } else if (gh.kind === 'd') {
       const im = DECO_IMG[gh.type];
       const [cx, cy] = iso(gh.x + 0.5, gh.y + 0.5);

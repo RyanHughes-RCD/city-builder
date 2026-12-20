@@ -256,6 +256,7 @@ export class UI {
       el('div', { class: 'mb-btns' },
         el('button', { class: 'btn no', onclick: () => this.endPlace() }, '✕'),
         looks.length > 1 && !gh.upgrade ? el('button', { class: 'btn', onclick: () => { g.rotateGhost(); this.showPlaceBar(); } }, '🎨 Look') : null,
+        gh.kind === 'b' && !gh.upgrade ? el('button', { class: 'btn', onclick: () => { g.mirrorGhost(); this.showPlaceBar(); } }, '⇋ Flip') : null,
         el('button', { class: 'btn yes', onclick: () => this.confirmPlace() }, '✔'),
       ),
     );
@@ -381,6 +382,7 @@ export class UI {
       if (st.game && o.st === 'done') btns.append(el('button', { class: 'btn' + (g.gameReady(o) ? ' yes' : ''), onclick: () => { if (g.gameReady(o)) { this.closeSheet(); playGame(g, this, o); } else this.toast(st.game === 'stars' || st.game === 'lighthouse' ? 'Come back at night' : 'No plays left today'); } }, '🎲 Play'));
       if (isHall && g.s.level >= 30 && !g.s.objects.some((x) => x.kind === 'b' && BY_ID[x.type].base === 'city-hall')) btns.append(el('button', { class: 'btn', onclick: () => { this.closeSheet(); this.startPlace('b', 'city-hall'); } }, '🏛️ Upgrade to City Hall'));
       if (LOOKS[b.base].length > 1) btns.append(el('button', { class: 'btn', onclick: () => { g.switchLook(o); this.sheet.render(true); } }, '🎨 Look'));
+      btns.append(el('button', { class: 'btn', onclick: () => { if (!g.mirror(o)) this.toast('No room to flip it here'); this.sheet.render(true); } }, '⇋ Flip'));
       btns.append(el('button', { class: 'btn', onclick: () => { this.closeSheet(); this.startPlace('b', o.type, o); } }, '↔ Move'));
       if (!isHall) btns.append(el('button', { class: 'btn no', onclick: () => this.confirm(o.st === 'build' ? 'Cancel this construction? You get everything back.' : `Demolish the ${b.name}? You get half the cost back.`, () => { g.remove(o); this.closeSheet(); this.r.groundDirty = true; }) }, o.st === 'build' ? 'Cancel' : 'Demolish'));
       body.append(btns);

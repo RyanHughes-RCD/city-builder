@@ -139,8 +139,10 @@ export class Game {
   startPlace(kind, type, moving = null) {
     let w = 1, h = 1;
     if (kind === 'b') [w, h] = BY_ID[type].size;
+    const mir = !!(moving && moving.mir);
+    if (mir) [w, h] = [h, w]; // a mirrored footprint runs the other way
     const cx = Math.round(this.camTile ? this.camTile[0] : 24), cy = Math.round(this.camTile ? this.camTile[1] : 24);
-    this.ghost = { kind, type, w, h, x: moving ? moving.x : cx - (w >> 1), y: moving ? moving.y : cy - (h >> 1), moving };
+    this.ghost = { kind, type, w, h, mir, x: moving ? moving.x : cx - (w >> 1), y: moving ? moving.y : cy - (h >> 1), moving };
     if (kind === 'd') { this.ghost.reach = DECOR[type].happy[1]; }
     if (kind === 'b' && statsOf(type).happy) { this.ghost.reach = statsOf(type).happy[1]; this.ghost.reachNeg = statsOf(type).happy[0] < 0; }
     if (kind === 'b' && statsOf(type).upgradeOf) {
@@ -162,6 +164,18 @@ export class Game {
     g.type = avail[(i + 1) % avail.length];
     this.checkGhost();
   }
+  mirrorGhost() {
+    const g = this.ghost; if (!g || g.kind !== 'b' || g.upgrade) return;
+    g.mir = !g.mir; [g.w, g.h] = [g.h, g.w];
+    this.checkGhost();
+  }
+  // flip a placed building where it stands (non-square ones need room the other way round)
+  mirror(o) {
+    if (o.w !== o.h && !areaFree(this.s, o.x, o.y, o.h, o.w, o)) return false;
+    o.mir = !o.mir; [o.w, o.h] = [o.h, o.w];
+    this.layoutChanged();
+    return true;
+  }
   checkGhost() {
     const g = this.ghost;
     g.ok = g.upgrade ? true : areaFree(this.s, g.x, g.y, g.w, g.h, g.moving);
@@ -171,6 +185,7 @@ export class Game {
     if (!g || !g.ok) return { ok: false, why: 'That spot is blocked' };
     if (g.moving) {
       g.moving.x = g.x; g.moving.y = g.y;
+      if (g.kind === 'b') { g.moving.w = g.w; g.moving.h = g.h; g.moving.mir = !!g.mir; }
       if (g.kind === 'b' && g.moving.type !== g.type) g.moving.type = g.type;
       this.ghost = null; this.layoutChanged(); return { ok: true };
     }
@@ -182,8 +197,7 @@ export class Game {
         if (!this.canAfford(st.cost)) return { ok: false, why: 'Not enough materials' };
         this.pay(st.cost);
       }
-      const [w, h] = BY_ID[g.type].size;
-      const o = addObject(s, { kind: 'b', type: g.type, x: g.x, y: g.y, w, h, st: st.time ? 'build' : 'done', start: t, end: t + (st.time || 0) * 1000, till: 0, occ: 0 });
+      const o = addObject(s, { kind: 'b', type: g.type, x: g.x, y: g.y, w: g.w, h: g.h, mir: !!g.mir, st: st.time ? 'build' : 'done', start: t, end: t + (st.time || 0) * 1000, till: 0, occ: 0 });
       if (!st.time) o.fresh = false;
       if (st.game) s.plays[BY_ID[g.type].base] ||= { bank: 1, day: dayKey(t) };
     } else if (g.kind === 'd') {
