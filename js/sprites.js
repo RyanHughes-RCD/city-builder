@@ -3,6 +3,8 @@
 import { ROSTER } from './roster.js';
 
 export const IMG = {}; // id -> { img (canvas), dark, lit, lights:[[x,y]], top:[x,y] }
+// which resident sprites are drawn looking left (the rest face right or straight at us)
+const FACES_LEFT = new Set(['cat-1', 'cat-2', 'cat-3', 'cat-4', 'mouse-1', 'mouse-2', 'mouse-3', 'snake-1', 'snake-2']);
 export const RESIDENTS = []; // { species, n, canvas, variants: [] }
 const NIGHT = [0.30, 0.34, 0.58];
 
@@ -140,7 +142,7 @@ export async function loadAll(onProgress) {
     if (sp === 'snake' && n === 3) continue;
     const img = await loadImage('assets/residents/' + sp + '-' + n + '.png');
     const c = toCanvas(img);
-    RESIDENTS.push({ species: sp, n, canvas: c, variants: paletteSwaps(c, sp), dark: null });
+    RESIDENTS.push({ species: sp, n, facesLeft: FACES_LEFT.has(sp + '-' + n), canvas: c, variants: paletteSwaps(c, sp), dark: null });
     onProgress && onProgress(++done / (ids.length + 19));
   }
   for (const r of RESIDENTS) r.variantsDark = r.variants.map((v) => darken(v));

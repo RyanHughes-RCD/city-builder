@@ -66,9 +66,12 @@ export function daylight(t) {
   const m = d.getMonth();
   const winter = Math.cos(((m + 0.5) / 12) * Math.PI * 2); // 1 in Jan, -1 in Jul
   const rise = 6.5 + winter * 1.0, set = 18.5 - winter * 1.5;
-  if (h < rise - 1 || h > set + 1) return 0;
+  if (h < rise - 1) return 0;
   if (h < rise + 1) return (h - (rise - 1)) / 2;
-  if (h > set - 1) return 1 - (h - (set - 1)) / 2;
+  // evenings: a quick dusk to a soft blue, then a slow fade to full dark at 11 pm
+  if (h >= 23) return 0;
+  if (h > set + 1) return 0.55 * (1 - (h - (set + 1)) / (23 - (set + 1)));
+  if (h > set - 1) return 1 - 0.45 * (h - (set - 1)) / 2;
   return 1;
 }
 

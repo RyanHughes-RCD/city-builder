@@ -50,8 +50,8 @@ export class Residents {
       const dx = gx - w.x, dy = gy - w.y, d = Math.hypot(dx, dy);
       w.moving = true; w.phase += dt;
       const step = w.speed * dt;
-      // screen-space direction: right if x-y increases
-      if (Math.abs(dx - dy) > 0.01) w.flip = dx - dy < 0;
+      // screen-space direction: right if x-y increases. Mirror the sprite when it faces the other way.
+      if (Math.abs(dx - dy) > 0.01) w.flip = (dx - dy < 0) !== !!RESIDENTS[w.sprite].facesLeft;
       if (d <= step) { w.x = gx; w.y = gy; w.px = w.tx; w.py = w.ty; w.tx = w.nx; w.ty = w.ny; w.nx = undefined; if (Math.random() < 0.15) w.wait = 0.5 + Math.random() * 2.5; }
       else { w.x += dx / d * step; w.y += dy / d * step; }
     }
