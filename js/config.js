@@ -118,19 +118,21 @@ export const STATS = {
   'city-hall': { cost: { c: 50000, l: 800, s: 800, m: 500 }, time: 48 * HOUR, coins: 2000, happy: [15, 5], upgradeOf: 'town-hall' },
   'lighthouse': { cost: { c: 30000, l: 500, s: 600, m: 400 }, time: 36 * HOUR, game: 'lighthouse', happy: [8, 3] },
 
-  // Blueprint-only landmarks
-  'greenhouse-conservatory': { cost: { c: 3000, l: 200, s: 100 }, time: 6 * HOUR, happy: [18, 4], input: { l: 24 } },
-  'bonsai-garden': { cost: { c: 1500, l: 100 }, time: 4 * HOUR, happy: [8, 3], grows: [2, 20] },
-  'lantern-arch': { cost: { c: 1200, l: 80 }, time: 3 * HOUR, happy: [10, 3] },
-  'beetle-racing-track': { cost: { c: 2500, l: 150 }, time: 6 * HOUR, coins: 300, work: 1, input: { l: 24 }, happy: [6, 2] },
-  'garden-pagoda': { cost: { c: 1800, l: 120, s: 40 }, time: 5 * HOUR, happy: [14, 3] },
-  'cat-cafe': { cost: { c: 8000, l: 300, s: 200 }, time: 18 * HOUR, work: 4, coins: 2000, input: { l: 24, s: 24 }, happy: [15, 3], req: ['pet-shop'] },
-  'insectarium': { cost: { c: 12000, l: 300, s: 400, m: 150 }, time: 24 * HOUR, work: 4, coins: 1500, input: { s: 24, m: 24 }, happy: [20, 4] },
-  'model-railway-club': { cost: { c: 12000, l: 300, s: 300, m: 200 }, time: 24 * HOUR, work: 3, coins: 1800, input: { m: 24 }, happy: [15, 4] },
-  'treehouse-inn': { cost: { c: 10000, l: 600, s: 100 }, time: 24 * HOUR, work: 5, coins: 3000, input: { l: 48 }, happy: [6, 2] },
-  'model-city-museum': { cost: { c: 30000, l: 800, s: 800, m: 300 }, time: 72 * HOUR, happy: [30, 6] },
-  'giant-dice-tower': { cost: { c: 20000, l: 400, s: 400, m: 400 }, time: 60 * HOUR, happy: [12, 3], dailyRoll: true },
-  'hot-air-balloon-dock': { cost: { c: 25000, l: 400, s: 300, m: 500 }, time: 72 * HOUR, happy: [10, 3], balloon: [25, 4] },
+  // Blueprint-only landmarks. Rare pulls, so each beats shop-bought decor for its price and most add a
+  // perk: boost = [extra income share, reach] for every shop and home nearby (stacks up to +30%).
+  // Retuned 2026-12-20 (Ryan: the Lantern Arch wasn't worth its cost). Listed costs are x3 coins, x1.5 materials.
+  'lantern-arch': { cost: { c: 300, l: 30 }, time: 2 * HOUR, happy: [16, 4], boost: [0.1, 3] },
+  'bonsai-garden': { cost: { c: 500, l: 40 }, time: 3 * HOUR, happy: [12, 3], grows: [2, 26] },
+  'garden-pagoda': { cost: { c: 700, l: 60, s: 20 }, time: 4 * HOUR, happy: [20, 4], boost: [0.05, 4] },
+  'greenhouse-conservatory': { cost: { c: 1000, l: 100, s: 40 }, time: 5 * HOUR, happy: [22, 4], input: { l: 24 }, boost: [0.1, 4] },
+  'beetle-racing-track': { cost: { c: 800, l: 80 }, time: 5 * HOUR, coins: 450, work: 1, input: { l: 24 }, happy: [10, 3], weekend: 0.5 },
+  'cat-cafe': { cost: { c: 4000, l: 200, s: 100 }, time: 14 * HOUR, work: 4, coins: 2400, input: { l: 24, s: 24 }, happy: [18, 3], req: ['pet-shop'] },
+  'insectarium': { cost: { c: 6000, l: 200, s: 200, m: 80 }, time: 18 * HOUR, work: 4, coins: 2000, input: { s: 24, m: 24 }, happy: [24, 4], boost: [0.1, 4] },
+  'model-railway-club': { cost: { c: 6000, l: 200, s: 200, m: 100 }, time: 18 * HOUR, work: 3, coins: 2200, input: { m: 24 }, happy: [20, 4], boost: [0.1, 4] },
+  'treehouse-inn': { cost: { c: 5000, l: 400, s: 60 }, time: 18 * HOUR, work: 5, coins: 3600, input: { l: 48 }, happy: [12, 3], weekend: 0.3 },
+  'model-city-museum': { cost: { c: 15000, l: 500, s: 500, m: 200 }, time: 48 * HOUR, happy: [35, 6], boost: [0.15, 6] },
+  'giant-dice-tower': { cost: { c: 10000, l: 300, s: 300, m: 300 }, time: 40 * HOUR, happy: [20, 4], dailyRoll: true, boost: [0.1, 4] },
+  'hot-air-balloon-dock': { cost: { c: 12000, l: 300, s: 200, m: 300 }, time: 44 * HOUR, happy: [16, 4], balloon: [25, 4], boost: [0.1, 4] },
 };
 
 // Pacing knobs: every building's listed cost and build time is multiplied by its tier's factor.

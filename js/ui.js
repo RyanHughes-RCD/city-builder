@@ -32,7 +32,13 @@ export class UI {
       bar: el('div', { class: 'lvlbar' }, el('i')),
       income: el('div', { class: 'income' }),
       wx: el('button', { class: 'wx', onclick: () => this.openWeather() }),
-      res: el('div', { class: 'res' }),
+      res: el('div', { class: 'res', onclick: (e) => {
+        if (!e.target.closest('.chip[title="Workers / jobs"]') || !this.g.R) return;
+        const R = this.g.R, jobs = Math.round(R.workers), pop = Math.floor(R.residents);
+        this.toast(jobs > pop ? `${jobs} jobs for ${pop} residents: shops are short-staffed (${Math.round(R.staff * 100)}%). Build more homes.`
+          : pop > jobs + 2 ? `${jobs} jobs for ${pop} residents: ${pop - jobs} have no work. Build more shops.`
+          : `${jobs} jobs for ${pop} residents: nicely balanced.`);
+      } }),
     };
     h.append(
       el('div', { class: 'hud-row' }, el('button', { class: 'lvlwrap', onclick: () => this.openTown() }, this.hud.level, el('div', { class: 'lvlinfo' }, this.hud.bar, this.hud.income)), this.hud.wx),
@@ -61,10 +67,14 @@ export class UI {
     if (s.level >= 10 || s.res.s > 0) chips.push(['🪨', fmt(s.res.s), 'Stone', R.storage]);
     if (s.level >= 15 || s.res.m > 0) chips.push(['🔩', fmt(s.res.m), 'Metal', R.storage]);
     chips.push(['🐾', `${Math.floor(R.residents)}/${R.capacity}`, 'Residents']);
+    // jobs vs residents: red when shops are short of workers (build homes), blue when residents sit idle (build shops)
+    const jobs = Math.round(R.workers), pop = Math.floor(R.residents);
+    this.jobState = jobs > pop ? 'short' : pop > jobs + 2 ? 'idle' : 'ok';
+    chips.push(['👷', `${jobs}/${pop}`, 'Workers / jobs', 0, this.jobState]);
     chips.push([R.happy >= 60 ? '😊' : R.happy >= 45 ? '🙂' : '😐', Math.round(R.happy), 'Happiness']);
-    const html = chips.map(([i, v, n, cap]) => {
+    const html = chips.map(([i, v, n, cap, cls]) => {
       const full = cap && parseFloat(v) >= cap * 0.98;
-      return `<div class="chip${full ? ' full' : ''}" title="${n}"><span>${i}</span>${v}</div>`;
+      return `<div class="chip${full ? ' full' : ''}${cls ? ' job-' + cls : ''}" title="${n}"><span>${i}</span>${v}</div>`;
     }).join('');
     if (this.hud.res.innerHTML !== html) this.hud.res.innerHTML = html;
   }
@@ -187,6 +197,7 @@ export class UI {
     if (st.make) for (const k in st.make) lines.push(`${{ l: '🪵', s: '🪨', m: '🔩' }[k]} +${st.make[k]}/day`);
     if (st.input) lines.push('uses ' + Object.entries(st.input).map(([k, v]) => `${{ l: '🪵', s: '🪨', m: '🔩' }[k]}${v}`).join(' '));
     if (st.happy) lines.push(`${st.happy[0] > 0 ? '😊 +' : '😟 '}${st.happy[0]} nearby`);
+    if (st.boost) lines.push(`🪙 +${Math.round(st.boost[0] * 100)}% income nearby`);
     if (st.store) lines.push(`📦 +${st.store} storage`);
     if (st.game) lines.push('🎲 daily minigame');
     const rarity = b.rarity ? el('span', { class: 'rar ' + b.rarity.toLowerCase() }, b.rarity) : null;
@@ -362,6 +373,8 @@ export class UI {
       } else if (p) {
         rows.push(['Road', p.conn ? (p.road ? `Connected · +${Math.round(p.road * 100)}% from the road` : 'Connected') : '🚧 Not connected to the Town Hall']);
         rows.push(['Happiness', `${Math.round(p.happy)} · earning ${p.mult.toFixed(2)}×`]);
+        if (p.boost) rows.push(['Landmark', `+${Math.round(p.boost * 100)}% income from landmarks nearby`]);
+        if (st.boost) rows.push(['Perk', `Shops and homes within ${st.boost[1]} tiles earn +${Math.round(st.boost[0] * 100)}%`]);
         if (st.res) rows.push(['Residents', `${Math.floor(o.occ || 0)} of ${st.res}`]);
         if (st.coins) rows.push(['Income', `🪙 ${fmt(p.coins)}/day`]);
         if (st.rent) rows.push(['Rent', `🪙 ${fmt(p.rent)}/day`]);

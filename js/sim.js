@@ -65,6 +65,18 @@ export function derive(s) {
     const c = g.counts;
     for (let i = 0; i < c.length; i++) if (c[i]) D.happy[i] += g.amt * (c[i] === 1 ? 1 : 1.5 + 0.25 * (c[i] - 2));
   }
+  // Landmark boosts: shops and homes within reach earn a share more (blueprint perk), capped at +30%
+  D.boost = new Map();
+  const boosters = s.objects.filter((o) => o.kind === 'b' && o.st === 'done' && statsOf(o.type).boost);
+  if (boosters.length) for (const o of s.objects) if (o.kind === 'b' && o.st === 'done') {
+    let b = 0;
+    for (const L of boosters) {
+      if (L === o) continue;
+      const [amt, r] = statsOf(L.type).boost;
+      if (o.x + o.w > L.x - r && o.x < L.x + L.w + r && o.y + o.h > L.y - r && o.y < L.y + L.h + r) b += amt;
+    }
+    if (b) D.boost.set(o.id, Math.min(0.3, b));
+  }
   // Suppliers for the nearby-delivery bonus
   const suppliers = { l: [], s: [], m: [] };
   for (const o of s.objects) if (o.kind === 'b' && o.st === 'done') {
@@ -132,7 +144,8 @@ export function rates(s, D, t, temporal = true) {
     const h = happinessOf(s, D, o, wh);
     const hm = happyMult(h);
     const road = D.roadBonus.get(o.id) || 0;
-    const p = { conn, happy: h, mult: hm, road, coins: 0, rent: 0, make: {}, supply: 1, staff: R.staff, near: D.near.get(o.id) };
+    const boost = D.boost.get(o.id) || 0;
+    const p = { conn, happy: h, mult: hm, road, boost, coins: 0, rent: 0, make: {}, supply: 1, staff: R.staff, near: D.near.get(o.id) };
     R.per.set(o.id, p);
     if (!conn) continue;
     let sup = 1;
@@ -145,7 +158,7 @@ export function rates(s, D, t, temporal = true) {
     const near = p.near ? 0.1 : 0;
     if (st.coins) {
       const staff = st.work ? R.staff : 1;
-      let base = st.coins * staff * sup * hm * (1 + road + near);
+      let base = st.coins * staff * sup * hm * (1 + road + near + boost);
       if (st.nextToDecor && hasDecorNeighbour(s, o)) base *= 1 + st.nextToDecor;
       R.incomeDay += base;
       let temp = 1;
@@ -159,7 +172,7 @@ export function rates(s, D, t, temporal = true) {
       R.coinsDay += p.coins;
     }
     if (st.res) {
-      p.rent = st.rent * ((o.occ || 0) / st.res) * hm * (1 + road);
+      p.rent = st.rent * ((o.occ || 0) / st.res) * hm * (1 + road + boost);
       R.rentDay += p.rent;
       R.incomeDay += p.rent;
     }

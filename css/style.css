@@ -39,6 +39,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .chip { background: rgba(255,248,232,.94); border: 2px solid var(--ink); border-radius: 10px; padding: 2px 7px 2px 4px; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 3px; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
 .chip span { font-size: 13px; }
 .chip.full { background: #ffe8b0; }
+.chip.job-short { background: #ffc9b8; }
+.chip.job-idle { background: #cfe3ff; }
 .hint { margin: 2px 0 0; background: rgba(43,29,26,.85); color: #fff8e8; border-radius: 10px; padding: 7px 10px; font-size: 13px; line-height: 1.3; align-self: center; max-width: 360px; text-align: center; }
 
 /* ---------- Toolbar ---------- */
