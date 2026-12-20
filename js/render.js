@@ -443,7 +443,7 @@ export class Renderer {
       }
     } else if (o.kind === 'd') {
       const im = DECO_IMG[o.type];
-      const [cx, cy] = iso(o.x + 0.5, o.y + 0.5);
+      const [cx, cy] = iso(o.x + o.w / 2, o.y + o.h / 2);
       const [x, y, w, h] = placeSprite(im, cx, cy);
       ctx.drawImage(im.img, x, y, w, h);
       if (night > 0.01) {
@@ -501,7 +501,7 @@ export class Renderer {
       ctx.restore(); ctx.globalAlpha = 0.85;
     } else if (gh.kind === 'd') {
       const im = DECO_IMG[gh.type];
-      const [cx, cy] = iso(gh.x + 0.5, gh.y + 0.5);
+      const [cx, cy] = iso(gh.x + gh.w / 2, gh.y + gh.h / 2);
       const [x, y, w, h] = placeSprite(im, cx, cy);
       ctx.drawImage(im.img, x, y, w, h);
     }

@@ -139,6 +139,7 @@ export class Game {
   startPlace(kind, type, moving = null) {
     let w = 1, h = 1;
     if (kind === 'b') [w, h] = BY_ID[type].size;
+    else if (kind === 'd' && DECOR[type].size) [w, h] = DECOR[type].size;
     const mir = !!(moving && moving.mir);
     if (mir) [w, h] = [h, w]; // a mirrored footprint runs the other way
     const cx = Math.round(this.camTile ? this.camTile[0] : 24), cy = Math.round(this.camTile ? this.camTile[1] : 24);
@@ -204,7 +205,7 @@ export class Game {
       const free = (s.freeDecor[g.type] || 0) > 0;
       if (!free) { if (!this.canAfford(DECOR[g.type].cost)) return { ok: false, why: 'Not enough coins' }; this.pay(DECOR[g.type].cost); }
       else s.freeDecor[g.type]--;
-      addObject(s, { kind: 'd', type: g.type, x: g.x, y: g.y, w: 1, h: 1, st: 'done' });
+      addObject(s, { kind: 'd', type: g.type, x: g.x, y: g.y, w: g.w, h: g.h, st: 'done' });
       // decorations stay in placement mode for quick repeat placing
       this.layoutChanged();
       this.checkGhost();

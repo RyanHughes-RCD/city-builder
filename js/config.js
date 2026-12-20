@@ -169,6 +169,22 @@ export const DECOR = {
   'topiary': { name: 'Topiary', cost: { c: 300 }, happy: [8, 2], level: 30 },
   'gazebo': { name: 'Bandstand gazebo', cost: { c: 2000, l: 100, m: 40 }, happy: [18, 3], level: 30 },
   'founder-statue': { name: "Town founder's statue", cost: { c: 5000, s: 200 }, happy: [25, 4], level: 32 },
+  // big decor (size = footprint in tiles), added 2026-12-20
+  'wildflower-meadow': { name: 'Wildflower meadow', size: [3, 3], cost: { c: 200 }, happy: [10, 3], level: 2 },
+  'sunflower-patch': { name: 'Sunflower patch', size: [2, 2], cost: { c: 150 }, happy: [9, 2], level: 3 },
+  'vegetable-plots': { name: 'Vegetable plots', size: [2, 2], cost: { c: 150, l: 15 }, happy: [8, 2], level: 3 },
+  'hay-bales': { name: 'Hay bales', size: [2, 2], cost: { c: 120, l: 20 }, happy: [7, 2], building: 'lumber-mill' },
+  'pumpkin-patch': { name: 'Pumpkin patch', size: [2, 2], cost: { c: 180, l: 10 }, happy: [9, 2], level: 4 },
+  'wheat-field': { name: 'Wheat field', size: [3, 3], cost: { c: 250, l: 15 }, happy: [10, 3], level: 5 },
+  'tulip-field': { name: 'Tulip field', size: [3, 3], cost: { c: 400 }, happy: [14, 3], building: 'florist' },
+  'lavender-rows': { name: 'Lavender rows', size: [3, 3], cost: { c: 450 }, happy: [14, 3], building: 'florist' },
+  'rose-garden': { name: 'Rose garden', size: [2, 2], cost: { c: 300, l: 10 }, happy: [12, 2], building: 'florist' },
+  'duck-pond': { name: 'Duck pond', size: [3, 3], cost: { c: 500, l: 20 }, happy: [16, 3], level: 6 },
+  'apple-orchard': { name: 'Apple orchard', size: [3, 3], cost: { c: 600, l: 20 }, happy: [15, 3], level: 7 },
+  'beehives': { name: 'Beehives', size: [2, 2], cost: { c: 350, l: 20 }, happy: [12, 2], level: 8 },
+  'corn-maze': { name: 'Corn maze', size: [4, 4], cost: { c: 1500, l: 60 }, happy: [22, 4], level: 12 },
+  'windmill': { name: 'Windmill', size: [2, 2], cost: { c: 2000, l: 120, s: 60 }, happy: [20, 4], level: 14 },
+  'vineyard': { name: 'Vineyard', size: [3, 3], cost: { c: 2500, l: 100, s: 40 }, happy: [22, 4], level: 16 },
 };
 
 // Giant debris on new land. keep = can be left as a happy feature.

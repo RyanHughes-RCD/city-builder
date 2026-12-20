@@ -47,6 +47,14 @@ const SIZE = {
 export async function buildDecor() {
   await Promise.all(Object.keys(DECOR).map(async (id) => {
     const p = prep(await load('assets/decor/' + id + '.png'));
+    if (DECOR[id].size) {
+      // big decor (fields, orchards): the art's ground diamond fills the footprint; its centre is a
+      // quarter of the art's width above the bottom tip
+      const [w, h] = DECOR[id].size;
+      const sc = ((w + h) * TW / 2) / p.bw;
+      DECO_IMG[id] = { img: p.c, dark: darken(p.c), lit: null, lights: [], sc, ax: p.bx + p.bw / 2, ay: p.by + p.bh - p.bw / 4, w: p.c.width, h: p.c.height };
+      return;
+    }
     // the bottom of the art sits a little below the tile centre
     const want = SIZE[id] || TW - 4;
     const sc = Math.min(1, Array.isArray(want) ? want[0] / p.bh : want / p.bw);

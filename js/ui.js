@@ -214,9 +214,10 @@ export class UI {
     const g = this.g;
     this.openSheet('Decorate', (body) => {
       body.append(el('div', { class: 'sub' }, 'Decorations raise happiness nearby. Variety counts: a mix beats ten of the same.'));
-      const cards = el('div', { class: 'cards' });
+      const rows = { small: el('div', { class: 'cards' }), big: el('div', { class: 'cards' }) };
       for (const id in DECOR) {
         const d = DECOR[id];
+        const cards = d.size ? rows.big : rows.small;
         const ok = decorUnlocked(g.s, id);
         const free = g.s.freeDecor[id] || 0;
         const why = d.building ? 'Build a ' + BY_ID[d.building].name : 'Level ' + d.level;
@@ -227,11 +228,11 @@ export class UI {
         } },
           el('div', { class: 'thumb' }, el('img', { src: this.decorThumb(id), alt: '' }), free ? el('div', { class: 'free' }, '×' + free) : null, ok || free ? null : el('div', { class: 'lock' }, '🔒')),
           el('div', { class: 'cname' }, d.name),
-          el('div', { class: 'cstats' }, `😊 +${d.happy[0]} · reach ${d.happy[1]}`),
+          el('div', { class: 'cstats' }, (d.size ? d.size.join('×') + ' · ' : '') + `😊 +${d.happy[0]} · reach ${d.happy[1]}`),
           el('div', { class: 'ccost' }, free ? 'Free ×' + free : ok ? costText(d.cost, 1) : why),
         ));
       }
-      body.append(cards);
+      body.append(rows.small, el('div', { class: 'sub' }, 'Fields, farmland and showpieces'), rows.big);
     });
   }
 

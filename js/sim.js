@@ -50,7 +50,7 @@ export function derive(s) {
       for (let x = Math.max(0, cx - r); x < Math.min(MAP, cx + w + r); x++) c[y * MAP + x] = Math.min(255, c[y * MAP + x] + 1);
   };
   for (const o of s.objects) {
-    if (o.kind === 'd') { const d = DECOR[o.type]; addSrc(o.type, d.happy[0], d.happy[1], o.x, o.y, 1, 1, true); }
+    if (o.kind === 'd') { const d = DECOR[o.type]; addSrc(o.type, d.happy[0], d.happy[1], o.x, o.y, o.w || 1, o.h || 1, true); }
     else if (o.kind === 'x' && o.st === 'kept') { const d = DEBRIS[o.type]; addSrc('debris-' + o.type, d.keep[0], d.keep[1], o.x, o.y, o.w, o.h, true); }
     else if (o.kind === 'b' && o.st === 'done') {
       const st = statsOf(o.type);
