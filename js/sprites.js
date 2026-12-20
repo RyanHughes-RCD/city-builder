@@ -4,7 +4,7 @@ import { ROSTER } from './roster.js';
 
 export const IMG = {}; // id -> { img (canvas), dark, lit, lights:[[x,y]], top:[x,y] }
 // which resident sprites are drawn looking left (the rest face right or straight at us)
-const FACES_LEFT = new Set(['cat-1', 'cat-2', 'cat-3', 'cat-4', 'mouse-1', 'mouse-2', 'mouse-3', 'snake-1', 'snake-2']);
+const FACES_LEFT = new Set(['cat-1', 'cat-2', 'cat-3', 'cat-4', 'mouse-1', 'mouse-2', 'mouse-3', 'snake-1', 'snake-2', 'duck-1', 'mallard-1']);
 export const RESIDENTS = []; // { species, n, canvas, variants: [] }
 const NIGHT = [0.30, 0.34, 0.58];
 
@@ -150,15 +150,16 @@ export async function loadAll(onProgress) {
     const lights = WINDOW_FIX[id] ? fixedWindows(c, WINDOW_FIX[id]) : findWindows(c);
     const dark = darken(c);
     IMG[id] = { img: c, dark, lit: litVersion(dark, lights), lights, top: findTop(c) };
-    onProgress && onProgress(++done / (ids.length + 19));
+    onProgress && onProgress(++done / (ids.length + 21));
   }));
-  const species = ['cat', 'frog', 'mouse', 'beetle', 'snake'];
-  for (const sp of species) for (let n = 1; n <= 4; n++) {
+  const species = ['cat', 'frog', 'mouse', 'beetle', 'snake', 'duck', 'mallard'];
+  const COUNT = { duck: 1, mallard: 1 };
+  for (const sp of species) for (let n = 1; n <= (COUNT[sp] || 4); n++) {
     if (sp === 'snake' && n === 3) continue;
     const img = await loadImage('assets/residents/' + sp + '-' + n + '.png');
     const c = toCanvas(img);
     RESIDENTS.push({ species: sp, n, facesLeft: FACES_LEFT.has(sp + '-' + n), canvas: c, variants: paletteSwaps(c, sp), dark: null });
-    onProgress && onProgress(++done / (ids.length + 19));
+    onProgress && onProgress(++done / (ids.length + 21));
   }
   for (const r of RESIDENTS) r.variantsDark = r.variants.map((v) => darken(v));
 }
@@ -166,6 +167,8 @@ export async function loadAll(onProgress) {
 // Each resident sprite uses up to 4 colours. Keep the outline, swap the rest for a few
 // natural-looking coats.
 const COATS = {
+  // white duck -> brown, cream and grey; beak and feet stay orange
+  duck: [['#a8784a', '#76502e', '#fa7f16'], ['#efe2c4', '#c4b08a', '#fa7f16'], ['#9a9aa4', '#6a6a76', '#fa7f16']],
   // [base, shade, accent]
   cat: [['#e8a25a', '#b86e2e', '#fff1d6'], ['#8a8a96', '#5c5c68', '#f2f2f2'], ['#3a3440', '#24202a', '#f0e6d8'], ['#f3ece0', '#c9bfae', '#f0a0a8'],
     ['#c98b4f', '#3a2c22', '#f7e8cf'], ['#f0e2c8', '#6a4a3a', '#7ab0e8'], ['#2c2830', '#f4f0ea', '#f6c64a'], ['#b0a08a', '#6e5e4a', '#e8e0d0'],
