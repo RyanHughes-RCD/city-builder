@@ -151,22 +151,22 @@ function fixedWindows(c, rects) {
   return out;
 }
 
-// Group lit pixels into windows: [centre x, bottom y, width], largest first. Used for light shafts.
+// Group window pixels into windows: [centre x, centre y, width, pixels], largest first. Each becomes a light source at night.
 function windowGroups(lights) {
   const key = new Set(lights.map(([x, y]) => x * 256 + y)), seen = new Set(), out = [];
   for (const [x, y] of lights) {
     const k0 = x * 256 + y;
     if (seen.has(k0)) continue;
     const st = [k0]; seen.add(k0);
-    let x0 = x, x1 = x, y1 = y, n = 0;
+    let x0 = x, x1 = x, y0 = y, y1 = y, n = 0;
     while (st.length) {
       const k = st.pop(), qx = k >> 8, qy = k & 255; n++;
-      x0 = Math.min(x0, qx); x1 = Math.max(x1, qx); y1 = Math.max(y1, qy);
+      x0 = Math.min(x0, qx); x1 = Math.max(x1, qx); y0 = Math.min(y0, qy); y1 = Math.max(y1, qy);
       for (const d of [256, -256, 1, -1]) { const m = k + d; if (key.has(m) && !seen.has(m)) { seen.add(m); st.push(m); } }
     }
-    if (n >= 2) out.push([(x0 + x1 + 1) / 2, y1 + 1, x1 - x0 + 1, n]);
+    if (n >= 2) out.push([(x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, x1 - x0 + 1, n]);
   }
-  return out.sort((a, b) => b[3] - a[3]).slice(0, 3);
+  return out.sort((a, b) => b[3] - a[3]).slice(0, 5);
 }
 
 export async function loadAll(onProgress) {
